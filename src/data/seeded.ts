@@ -168,11 +168,6 @@ export class SeededProvider {
     return this.wait(ALERTS.map((alert) => ({ ...alert })))
   }
 
-  /** v1 stub: no image is read. Any image gives the sample portfolio's holdings. */
-  async parseScreenshot(_image: Blob): Promise<Holding[]> {
-    return (await this.getSamplePortfolio('sample')).holdings
-  }
-
   getCategories(): Promise<Category[]> {
     return this.wait(this.categories.map((category) => ({ ...category })))
   }

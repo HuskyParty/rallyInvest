@@ -214,11 +214,6 @@ describe('SeededProvider', () => {
     expect(tickersOf(await provider.getSecurities(['MSFT', 'NOPE', 'aapl']))).toEqual(['MSFT', 'AAPL'])
   })
 
-  it('returns the sample portfolio for any screenshot (v1 stub)', async () => {
-    const holdings = await provider.parseScreenshot(new Blob(['not an image']))
-    expect(holdings).toEqual((await provider.getSamplePortfolio('sample')).holdings)
-  })
-
   it('gives the same answer every time and hands out copies', async () => {
     expect(await provider.getFund('VTI')).toEqual(await provider.getFund('VTI'))
     expect(await provider.searchSecurities('co')).toEqual(await provider.searchSecurities('co'))

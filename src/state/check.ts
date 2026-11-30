@@ -7,6 +7,11 @@ import { ref } from 'vue'
 export const useCheckStore = defineStore('check', () => {
   /** A fund ticker, or several tickers separated by commas */
   const input = ref('VOO')
+  /**
+   * Each ticker's share of the portfolio, when the tickers came from a screenshot that showed
+   * dollar values. Null means equal shares. Cleared whenever the person picks something else.
+   */
+  const weights = ref<Record<string, number> | null>(null)
   /** Dollars in the fund; null when the person skipped the amount (results show per $100) */
   const amount = ref<number | null>(null)
   /** Lines the person added themselves. Rally has no records for these yet. */
@@ -15,5 +20,5 @@ export const useCheckStore = defineStore('check', () => {
   const signInEmail = ref('')
 
   const totalUsd = () => amount.value ?? DEFAULT_PORTFOLIO_USD
-  return { input, amount, customLines, signInEmail, totalUsd }
+  return { input, weights, amount, customLines, signInEmail, totalUsd }
 })

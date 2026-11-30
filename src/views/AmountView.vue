@@ -7,7 +7,7 @@ import { useCheckStore } from '@/state/check'
 
 const router = useRouter()
 const check = useCheckStore()
-const fund = check.input.split(',')[0]?.trim() || 'your fund'
+const fund = check.input.includes(',') ? 'your portfolio' : check.input.trim() || 'your fund'
 const text = ref((check.amount ?? DEFAULT_PORTFOLIO_USD).toLocaleString('en-US'))
 const presets = [1000, 5000, 10000, 25000]
 const setAmount = (n: number) => (text.value = n.toLocaleString('en-US'))

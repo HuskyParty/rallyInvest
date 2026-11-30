@@ -1,5 +1,5 @@
-// End-to-end smoke test: the PRD's demo script against a production build served locally.
-// `npm run test:e2e` builds, serves the build on port 4173 and runs e2e/demo.spec.ts in Chromium.
+// End-to-end tests against a production build served locally: the PRD demo script and screenshot import.
+// `npm run test:e2e` builds, serves the build on port 4173 and runs the specs in e2e/ in Chromium.
 import { defineConfig } from '@playwright/test'
 
 const PORT = 4173
@@ -20,6 +20,8 @@ export default defineConfig({
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
+    // Screenshot import is hidden in the demo build; e2e/screenshot.spec.ts needs it on.
+    env: { VITE_SHOW_SCREENSHOT_UPLOAD: 'true' },
     timeout: 180_000,
   },
 })

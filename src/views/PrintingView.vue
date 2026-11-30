@@ -29,7 +29,7 @@ async function run() {
   const started = performance.now()
   try {
     await catalog.load()
-    const result = await portfolioFromInput(check.input, check.totalUsd())
+    const result = await portfolioFromInput(check.input, check.totalUsd(), check.weights)
     if ('problem' in result) {
       const p = result.problem
       router.replace({ path: '/check/unsupported', query: p.kind === 'unknown' ? { ticker: p.ticker, suggestion: p.suggestion ?? undefined } : { ticker: check.input } })

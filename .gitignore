@@ -10,3 +10,4 @@ playwright-report
 scripts/data/out
 __pycache__
 .venv
+public/ocr
