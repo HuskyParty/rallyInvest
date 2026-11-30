@@ -145,7 +145,13 @@ export class AlpacaMarketDataClient implements MarketDataReader {
   }
 
   getSecurityProfiles(): Promise<SecurityProfile[]> {
-    this.securityProfiles ??= this.request<ProfilesResponse>('profiles', []).then((response) => response.profiles)
+    // Keep the list once it loads, but not a failure: the next lookup asks again.
+    this.securityProfiles ??= this.request<ProfilesResponse>('profiles', [])
+      .then((response) => response.profiles)
+      .catch((error: unknown) => {
+        this.securityProfiles = null
+        throw error
+      })
     return this.securityProfiles
   }
 

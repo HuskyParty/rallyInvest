@@ -1,7 +1,7 @@
 /// <reference types="node" />
 // Screenshot import end to end: a mock brokerage screen is read in the browser, reviewed, and
 // becomes a portfolio sized by the values it showed. Nothing about the image leaves the page.
-import { expect, test } from '@playwright/test'
+import { type Browser, type Route, expect, test } from '@playwright/test'
 import { mockMarketData } from './market-data-mock'
 
 /** A generic dark-mode holdings list: values on coloured badges, and a watchlist below. */
@@ -28,12 +28,17 @@ ${[
 
 test.beforeEach(({ page }) => mockMarketData(page))
 
-test('reads a holdings screenshot on the device and checks it at the values shown', async ({ page, browser, baseURL }) => {
-  // Render the mock brokerage screen as a phone screenshot.
+/** The mock brokerage screen as a phone screenshot. */
+async function phoneScreenshot(browser: Browser) {
   const shooter = await browser.newPage({ viewport: { width: 390, height: 560 }, deviceScaleFactor: 3 })
   await shooter.setContent(HOLDINGS_SCREEN)
   const image = await shooter.screenshot({ fullPage: true })
   await shooter.close()
+  return image
+}
+
+test('reads a holdings screenshot on the device and checks it at the values shown', async ({ page, browser, baseURL }) => {
+  const image = await phoneScreenshot(browser)
 
   const outside: string[] = []
   const sent: string[] = []
@@ -75,4 +80,21 @@ test('reads a holdings screenshot on the device and checks it at the values show
   // The image was read in the page: no upload, and nothing fetched from anywhere but Rally.
   expect(sent).toEqual([])
   expect(outside).toEqual([])
+})
+
+test('says market data is down instead of blaming the image, and tries again', async ({ page, browser }) => {
+  const image = await phoneScreenshot(browser)
+  // Market data unavailable, as on a deployment without Alpaca keys.
+  const down = (route: Route) => route.fulfill({ status: 503, json: { error: 'alpaca_not_configured' } })
+  await page.route('**/api/market-data**', down)
+
+  await page.goto('/check')
+  await page.getByTestId('screenshot-file').setInputFiles({ name: 'holdings.png', mimeType: 'image/png', buffer: image })
+  await expect(page.getByText('Couldn’t check the holdings in your screenshot.')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByText('That image couldn’t be read.')).toHaveCount(0)
+
+  // Market data is back: the same image is read again without choosing it again.
+  await page.unroute('**/api/market-data**', down)
+  await page.getByRole('button', { name: 'Try Again' }).click()
+  await expect(page.getByTestId('screenshot-holdings').locator('.tk')).toHaveText(['SPY', 'AAPL', 'MSFT', 'NVDA'], { timeout: 90_000 })
 })

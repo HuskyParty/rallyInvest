@@ -96,12 +96,24 @@ const MAX_NAME_LOOKUPS = 15
  * tickers, and a busy row can lose one) are looked up by name. The person reviews the list
  * before continuing.
  */
+/** Rally read the screenshot but couldn't reach market data to check what it read. */
+export class LookupUnavailable extends Error {
+  constructor(cause: unknown) {
+    super('Market data is unavailable, so the holdings read from the screenshot could not be checked.', { cause })
+    this.name = 'LookupUnavailable'
+  }
+}
+
 export async function holdingsFromScreenshot(image: Blob, onProgress?: OcrProgress): Promise<ScreenshotHolding[]> {
   const texts = await readText(image, onProgress)
   const read = mergeReads(texts.map(holdingsFromText))
   const named = mergeNames(texts.map(namedHoldingsFromText)).slice(0, MAX_NAME_LOOKUPS)
   const [securities, byName] = await Promise.all([
-    read.length ? provider.getSecurityMetadata(candidateTickers(read)) : Promise.resolve([]),
+    read.length
+      ? provider.getSecurityMetadata(candidateTickers(read)).catch((error: unknown) => {
+          throw new LookupUnavailable(error)
+        })
+      : Promise.resolve([]),
     holdingsByName(named),
   ])
   const listed = new Map(securities.map((s) => [s.ticker, s]))
@@ -109,20 +121,24 @@ export async function holdingsFromScreenshot(image: Blob, onProgress?: OcrProgre
     const s = listed.get(h.ticker)!
     return { ...h, name: s.name, kind: s.kind }
   })
+  // Only names were read and not one could be looked up: that's market data down, not an empty image.
+  if (!byTicker.length && byName.failed) throw new LookupUnavailable(byName.failed)
   // A ticker on the screenshot beats a name match for the same security.
   const seen = new Set(byTicker.map((h) => h.ticker))
-  return [...byTicker, ...byName.filter((h) => !seen.has(h.ticker))]
+  return [...byTicker, ...byName.holdings.filter((h) => !seen.has(h.ticker))]
 }
 
 const mergeNames = (reads: NamedHolding[][]) => [...new Map(reads.flat().reverse().map((h) => [h.name.toLowerCase(), h])).values()].reverse()
 
-/** The listed security each name starts, when exactly that company comes first in a search. */
-async function holdingsByName(named: NamedHolding[]): Promise<ScreenshotHolding[]> {
+/** The listed security each name starts, when exactly that company comes first in a search. `failed` holds the error when every search failed. */
+async function holdingsByName(named: NamedHolding[]): Promise<{ holdings: ScreenshotHolding[]; failed?: unknown }> {
+  const errors: unknown[] = []
   const matches = await Promise.all(
     named.map(async (h) => {
-      const s = bestNameMatch(h.name, await provider.searchSecurities(h.name).catch(() => []))
+      const results = await provider.searchSecurities(h.name).catch((error: unknown) => (errors.push(error), []))
+      const s = bestNameMatch(h.name, results)
       return s ? [{ ticker: s.ticker, valueUsd: h.valueUsd, name: s.name, kind: s.kind, byName: true }] : []
     }),
   )
-  return mergeReads([matches.flat()]) as ScreenshotHolding[]
+  return { holdings: mergeReads([matches.flat()]) as ScreenshotHolding[], failed: named.length && errors.length === named.length ? errors[0] : undefined }
 }

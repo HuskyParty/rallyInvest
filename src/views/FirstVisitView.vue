@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { ImageUp, Search, X } from '@lucide/vue'
 import FlowShell from '@/components/v7/FlowShell.vue'
 import Row from '@/components/v7/Row.vue'
-import { holdingsFromScreenshot, type ScreenshotHolding } from '@/composables/useHoldingsCheck'
+import { holdingsFromScreenshot, LookupUnavailable, type ScreenshotHolding } from '@/composables/useHoldingsCheck'
 import { SHOW_SCREENSHOT_UPLOAD } from '@/config/flags'
 import { warmUp } from '@/data/ocr'
 import { provider } from '@/data'
@@ -46,7 +46,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 // Screenshot import: read on this device, then the person checks the list before continuing.
 const fileInput = ref<HTMLInputElement | null>(null)
-const shot = ref<'off' | 'reading' | 'review' | 'empty' | 'error'>('off')
+const shot = ref<'off' | 'reading' | 'review' | 'empty' | 'error' | 'offline'>('off')
+let lastShot: Blob | null = null
 const progress = ref(0)
 const found = ref<ScreenshotHolding[]>([])
 const reviewing = computed(() => shot.value === 'review' && found.value.length > 0)
@@ -74,6 +75,7 @@ onMounted(() => window.addEventListener('paste', onPaste))
 onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 
 async function readShot(file: Blob) {
+  lastShot = file
   shot.value = 'reading'
   progress.value = 0
   try {
@@ -81,7 +83,7 @@ async function readShot(file: Blob) {
     shot.value = found.value.length ? 'review' : 'empty'
   } catch (error) {
     console.warn('Screenshot import failed', error)
-    shot.value = 'error'
+    shot.value = error instanceof LookupUnavailable ? 'offline' : 'error'
   }
 }
 function pickShot() {
@@ -96,6 +98,10 @@ function removeFound(tk: string) {
 function clearShot() {
   shot.value = 'off'
   found.value = []
+  lastShot = null
+}
+function retryShot() {
+  if (lastShot) readShot(lastShot)
 }
 
 function choose(tk: string) {
@@ -146,6 +152,14 @@ const cta = computed(() => {
         <p class="dim">{{ shot === 'empty' ? 'Try a screenshot of your holdings list where the tickers or company names are visible, or type them in the search box.' : 'Use a PNG or JPG screenshot, or type your tickers in the search box.' }}</p>
         <div class="shot-actions">
           <button type="button" class="btn-link" @click="pickShot">Try Another Screenshot</button>
+          <button type="button" class="btn-link" @click="clearShot">Cancel</button>
+        </div>
+      </div>
+      <div v-else-if="shot === 'offline'" class="card-pad" role="alert">
+        <p class="t">Couldn’t check the holdings in your screenshot.</p>
+        <p class="dim">Rally read the image but couldn’t reach market data to look up what it found. Try again in a moment, or type your tickers in the search box.</p>
+        <div class="shot-actions">
+          <button type="button" class="btn-link" @click="retryShot">Try Again</button>
           <button type="button" class="btn-link" @click="clearShot">Cancel</button>
         </div>
       </div>

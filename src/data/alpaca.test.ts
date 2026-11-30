@@ -177,6 +177,19 @@ describe('AlpacaMarketDataClient', () => {
     expect(msft.get('MSFT')?.price).toBe(222)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
+
+  it('asks for profiles again after a failed request, and keeps them once loaded', async () => {
+    const profiles = [{ ticker: 'AAPL', name: 'Apple', sector: 'Technology' }]
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'alpaca_not_configured' }), { status: 503 }))
+      .mockImplementation(async () => new Response(JSON.stringify({ profiles }))) as typeof fetch
+    const client = new AlpacaMarketDataClient({ endpoint: 'http://localhost/api/market-data', fetchImpl })
+    await expect(client.getSecurityProfiles()).rejects.toThrow()
+    expect(await client.getSecurityProfiles()).toEqual(profiles)
+    expect(await client.getSecurityProfiles()).toEqual(profiles)
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('AlpacaProvider', () => {
