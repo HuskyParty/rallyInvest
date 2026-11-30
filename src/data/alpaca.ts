@@ -21,7 +21,7 @@ import type {
   ValuesTag,
 } from '@/types'
 import { AlpacaMarketDataClient, type AlpacaAsset, type MarketDataReader, type SecurityProfile } from './alpaca-client'
-import { lineCategories, SAMPLE_ALERTS, sampleLineTags } from './lines'
+import { lineCategories, lineTags, SAMPLE_ALERTS } from './lines'
 import type { DataProvider } from './provider'
 
 const SAMPLE_TICKERS = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'XOM', 'TSLA', 'COST', 'LMT', 'DIS', 'JPM', 'MO']
@@ -117,9 +117,9 @@ export class AlpacaProvider implements DataProvider {
     }
   }
 
-  /** Which lines each company crosses. Sample tags for the V7 demo (src/data/lines.ts), not live data. */
+  /** Which lines each company crosses: AI-researched tags with sources (src/data/lines.ts), generated before the demo, not live. */
   async getTags(tickers: string[]): Promise<ValuesTag[]> {
-    return sampleLineTags(tickers)
+    return lineTags(tickers)
   }
 
   /** Up to three companies in the same TickerInside sector that cross none of the excluded lines. */
@@ -128,7 +128,7 @@ export class AlpacaProvider implements DataProvider {
     const target = profiles.find((profile) => profile.ticker === ticker.toUpperCase())
     if (!target) return []
     const blocked = new Set(excluded)
-    const crossing = new Set(sampleLineTags(profiles.map((p) => p.ticker)).filter((tag) => blocked.has(tag.category)).map((tag) => tag.ticker))
+    const crossing = new Set(lineTags(profiles.map((p) => p.ticker)).filter((tag) => blocked.has(tag.category)).map((tag) => tag.ticker))
     const alternatives = profiles
       .filter((profile) => profile.ticker !== target.ticker && profile.sector === target.sector && !crossing.has(profile.ticker))
       .slice(0, 3)

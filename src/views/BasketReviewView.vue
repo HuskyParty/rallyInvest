@@ -47,7 +47,7 @@ const bt = computed(() => whatIf.backtest.value)
       </div>
       <RouterLink to="/trades" class="btn btn-primary btn-block" :class="{ off: !excluded.length }">{{ demo.isPaid ? 'See the Trades' : 'See the Trades · Plus' }}</RouterLink>
       <RouterLink to="/basket" class="btn-link" style="align-self: flex-start">Change Basket</RouterLink>
-      <p class="caption">Back-test on Alpaca prices. Past results don’t predict future returns. Which companies cross which line is sample data.</p>
+      <p class="caption">Back-test on Alpaca prices. Past results don’t predict future returns. Which companies cross which line is AI-researched and still being reviewed.</p>
     </template>
     <div v-else-if="data.status.value === 'error'" class="card-pad"><p class="dim">The holdings didn’t load. <button class="btn-link" @click="data.reload()">Try Again</button></p></div>
   </FlowShell>

@@ -10,7 +10,7 @@ Use this for every screen. If a screen needs something that is not here, compose
 - **Three voices.** Anton shouts (headlines and the one big number), Work Sans talks (everything you read), IBM Plex Mono labels (eyebrows, tags, tickers, figures in tables).
 - **One sun button per screen.** The primary action is the sun-yellow pill (`.btn-primary`). Everything else is the grey pill (`.btn-secondary`) or a blue text link (`.btn-link`). Button labels use title case ("See What’s Inside").
 - **Colour means a line (a values category) or a state.** Accents are never decoration inside the app. Flare is "crosses your lines" and errors; green is only "passes / no conflicts".
-- **Say what is sample.** Prices, fund holdings and the back-test are live; which companies cross which line is sample data. The footer on every app screen says so ("Live market data · Sample values tags"), and screens that show tags say it again near them.
+- **Say what is sample.** Prices, fund holdings and the back-test are live; which companies cross which line is AI-researched from public sources and still being reviewed. The footer on every app screen says so ("Live market data · AI-researched values tags with sources, still being reviewed"), and screens that show tags say it again near them. Updates on Receipts, Explore and Redirect deposits are still sample.
 - **The receipt is the brand object.** Cream paper, mono type, dashed rules, zigzag top and bottom edges, tilted 2 to 3 degrees, floating with no box around it.
 - **Things arrive as you scroll.** On the landing page, sections stay hidden until they scroll into view (`v-reveal`, `v-stagger`), and some are pinned and driven by scroll position (`src/v7/scroll.js`). Everything shows at once with reduced motion.
 

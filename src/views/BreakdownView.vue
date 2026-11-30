@@ -142,7 +142,7 @@ const strengthLabel = ['', 'Minor', 'Moderate', 'Major']
             <div v-for="l in legend" :key="l.label"><span><i class="dot" :style="{ background: l.color }" /> {{ l.label }}</span><b class="mono">{{ l.pct }}</b></div>
           </div>
           <p v-if="overlaps" class="caption">A company on two lines counts in each, so the lines add up to more than the {{ share(r.flagged.value.share) }} total.</p>
-          <p class="caption">Which companies cross which line is sample data for this demo. Prices and fund holdings are live.</p>
+          <p class="caption">Which companies cross which line is AI-researched from public sources and still being reviewed. Only the largest companies are researched so far. Prices and fund holdings are live.</p>
         </aside>
       </div>
 
@@ -217,7 +217,7 @@ const strengthLabel = ['', 'Minor', 'Moderate', 'Major']
       </div>
     </div>
     <RouterLink to="/whatif" class="btn btn-primary btn-block">See It in What-if</RouterLink>
-    <p class="caption">Sample tag for this demo. The source link opens the public record Rally would check.</p>
+    <p class="caption">AI-researched and still being reviewed. Open the source to check it yourself.</p>
   </Modal>
 </template>
 
