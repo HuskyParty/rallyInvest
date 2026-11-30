@@ -84,6 +84,16 @@ describe('Alpaca market data middleware', () => {
     expect(headers['APCA-API-KEY-ID']).toBe('legacy-key')
   })
 
+  it('names the Alpaca settings it can see, without their values, outside production', async () => {
+    const url = new URL('http://localhost/api/market-data?symbols=AAPL')
+    const env = { ALPACA_KEY: 'hidden-value', ALPACA_TRADING_API_URL: 'https://paper-api.alpaca.markets' }
+    const message = (body: unknown) => (body as { error: { message: string } }).error.message
+    const preview = message((await handleMarketDataRequest(url, { ...env, VERCEL_ENV: 'preview' })).body)
+    expect(preview).toContain('Settings found: ALPACA_KEY, ALPACA_TRADING_API_URL.')
+    expect(preview).not.toContain('hidden-value')
+    expect(message((await handleMarketDataRequest(url, { ...env, VERCEL_ENV: 'production' })).body)).not.toContain('ALPACA_KEY')
+  })
+
   it('returns an actionable no-store error when server credentials are absent', async () => {
     const result = await handleMarketDataRequest(new URL('http://localhost/api/market-data?symbols=AAPL'), {})
     expect(result.status).toBe(503)

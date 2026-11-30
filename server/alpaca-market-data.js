@@ -51,6 +51,13 @@ function defaultHistoryEnd(now) {
   return isoDate(date)
 }
 
+/** Outside production, name (never show) the Alpaca-looking settings the server can see, so a misnamed key is easy to spot. */
+function settingsHint(env) {
+  if (env.VERCEL_ENV === 'production') return ''
+  const names = Object.keys(env).filter((name) => /ALPACA|APCA/i.test(name)).sort()
+  return names.length ? ` Settings found: ${names.join(', ')}.` : ' No Alpaca settings were found in this environment.'
+}
+
 function credentialsFrom(env) {
   // ALPACA_KEY_ID / ALPACA_SECRET_KEY are the names the paper-trading setup used first; accept them here too.
   const key = (env.ALPACA_API_KEY_ID || env.APCA_API_KEY_ID || env.ALPACA_KEY_ID)?.trim()
@@ -59,7 +66,7 @@ function credentialsFrom(env) {
     throw new MarketDataError(
       503,
       'alpaca_not_configured',
-      'Alpaca market data is not configured. Add the Alpaca API key and secret to the server environment.',
+      `Alpaca market data is not configured. Add the Alpaca API key and secret to the server environment.${settingsHint(env)}`,
     )
   }
   return { key, secret }
