@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LINE_IDS, LINES, SAMPLE_ALERTS, SOURCES, lineCategories, sampleLineTags, sourceName } from './lines'
+import { LINE_IDS, LINES, RESEARCHED_TICKERS, SAMPLE_ALERTS, TAGS_STATUS, lineCategories, lineTags, sourceName } from './lines'
 
 describe('lines', () => {
   it('lists the nine survey lines, five picked by default, each with a one-line description', () => {
@@ -25,25 +25,43 @@ describe('lines', () => {
     expect(categories.every((c) => c.description)).toBe(true)
   })
 
-  it('tags only the tickers asked for, every tag on a known line with a known source', () => {
-    const tags = sampleLineTags(['xom', 'MSFT', 'XOM', 'NOPE'])
-    expect([...new Set(tags.map((t) => t.ticker))].sort()).toEqual(['MSFT', 'XOM'])
-    const sources = new Set<string>(Object.values(SOURCES).map((s) => s.url))
-    for (const t of sampleLineTags(['LMT', 'PLTR', 'AMZN', 'TSN', 'META', 'TSLA', 'AAPL', 'LLY', 'T'])) {
+  it('returns tags only for the tickers asked for, once each', () => {
+    const [ticker] = RESEARCHED_TICKERS.filter((t) => lineTags([t]).length)
+    const tags = lineTags([ticker.toLowerCase(), ticker, 'NOPE'])
+    expect(new Set(tags.map((t) => t.ticker))).toEqual(new Set([ticker]))
+    expect(new Set(tags.map((t) => t.category)).size).toBe(tags.length)
+  })
+
+  it('has only well-formed tags: a known line, a strength, a reason and a source page', () => {
+    const all = lineTags([...RESEARCHED_TICKERS])
+    expect(all.length).toBeGreaterThan(0)
+    for (const t of all) {
       expect(LINE_IDS).toContain(t.category)
-      expect(sources.has(t.sourceUrl)).toBe(true)
       expect([1, 2, 3]).toContain(t.strength)
+      expect(t.reason.length).toBeGreaterThan(10)
+      const url = new URL(t.sourceUrl)
+      expect(url.protocol).toMatch(/^https?:$/)
+      // A page about the company, not a portal home page.
+      expect(url.pathname.length + url.search.length).toBeGreaterThan(1)
     }
   })
 
-  it('covers every line with at least one company', () => {
-    const all = sampleLineTags(['LMT', 'XOM', 'PLTR', 'AMZN', 'META', 'T', 'TSLA', 'AAPL', 'TSN'])
-    expect(new Set(all.map((t) => t.category))).toEqual(new Set(LINE_IDS))
+  it('tags only companies that were researched', () => {
+    const researched = new Set(RESEARCHED_TICKERS)
+    for (const t of lineTags([...RESEARCHED_TICKERS])) expect(researched.has(t.ticker)).toBe(true)
+    expect(lineTags(['NOPE'])).toEqual([])
   })
 
-  it('names a source by its URL', () => {
-    expect(sourceName(SOURCES.fec.url)).toBe('FEC')
-    expect(sourceName('https://example.com')).toBe('Source')
+  it('says how the tags were made', () => {
+    expect(TAGS_STATUS.short).toMatch(/AI-researched/)
+    expect(lineCategories().every((c) => /reviewed/.test(c.basis))).toBe(true)
+  })
+
+  it('names a source by its publisher, or by its site', () => {
+    expect(sourceName('https://www.fec.gov/data/committee/C00303024/')).toBe('FEC')
+    expect(sourceName('https://www.sec.gov/Archives/edgar/data/34088/x.htm')).toBe('SEC filing')
+    expect(sourceName('https://www.example.com/a/page')).toBe('example.com')
+    expect(sourceName('not a link')).toBe('Source')
   })
 
   it('has sample alerts on known lines, newest first', () => {

@@ -13,7 +13,7 @@ function reset() {
 <template>
   <footer class="app-footer">
     <RouterLink to="/" class="display logo">Rally</RouterLink>
-    <p class="note sample-banner">Live market data · Sample values tags. Not investment advice.</p>
+    <p class="note sample-banner">Live market data · AI-researched values tags with sources, still being reviewed. Not investment advice.</p>
     <button class="reset" @click="reset">Reset demo</button>
     <p class="tagline">Know what you own.</p>
   </footer>

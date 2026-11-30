@@ -1,0 +1,47 @@
+{
+ "note": "Review decisions applied by `tag_lines.py --export`. 'removed' drops a tag; 'corrected' replaces its reason. Add to this file; do not edit the generated JSON.",
+ "removed": [
+  {
+   "ticker": "KO",
+   "line": "human_rights",
+   "why": "The source page is about the Central Bottling Company, a separate private company that holds the Coca-Cola franchise in Israel, not about The Coca-Cola Company.",
+   "reviewedOn": "2026-11-29"
+  },
+  {
+   "ticker": "DHR",
+   "line": "animal",
+   "why": "The source (an investment firm's page) says Danaher was granted an exception among companies that test on animals for regulated medical purposes, but never states directly that Danaher tests on animals.",
+   "reviewedOn": "2026-11-29"
+  }
+ ],
+ "corrected": [
+  {
+   "ticker": "SO",
+   "line": "political",
+   "reason": "Southern Company disclosed $2.71 million in federal lobbying for the fourth quarter of 2025.",
+   "why": "The source covers the lobbying filing only; it does not mention a PAC.",
+   "reviewedOn": "2026-11-29"
+  },
+  {
+   "ticker": "DELL",
+   "line": "political",
+   "reason": "Dell reported $310,000 in federal lobbying across 13 quarterly filings from 2020 to 2023.",
+   "why": "The source covers lobbying filings only; it does not mention a PAC.",
+   "reviewedOn": "2026-11-29"
+  },
+  {
+   "ticker": "VRT",
+   "line": "military",
+   "reason": "The Marine Corps posted a notice to buy UPS maintenance from Vertiv as the only authorized source.",
+   "why": "The source does not mention the Air Force purchase order.",
+   "reviewedOn": "2026-11-29"
+  },
+  {
+   "ticker": "LIN",
+   "line": "military",
+   "reason": "Linde Inc., a Linde plc subsidiary, holds Department of Defense contract awards worth about $222 million in total.",
+   "why": "The source is a live page; its exact counts had already changed.",
+   "reviewedOn": "2026-11-29"
+  }
+ ]
+}

@@ -62,7 +62,7 @@ const removeCustom = (n: string) => (check.customLines = check.customLines.filte
           </div>
           <RouterLink to="/lines?dialog=add" class="lr own"><Plus :size="20" /><span class="t"><b>Add Your Own</b></span><ChevronRight :size="18" color="var(--mute)" /></RouterLink>
         </div>
-        <p class="caption">Which companies cross which line is sample data in this demo. Every line links to the public record it comes from.</p>
+        <p class="caption">Which companies cross which line is AI-researched and still being reviewed. Every flag links to the source it comes from.</p>
       </div>
       <aside class="side">
         <RouterLink v-if="demo.portfolio" to="/breakdown" class="card sum">

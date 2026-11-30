@@ -1,11 +1,11 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
-import { lineCategories, sampleLineTags } from '@/data/lines'
+import { lineCategories } from '@/data/lines'
 import { exposureByCategory, totalFlagged } from '@/domain/exposure'
 import type { CompanyRow } from '@/domain/portfolio'
 import { useCatalogStore } from '@/state/catalog'
-import type { Portfolio } from '@/types'
+import type { Portfolio, ValuesTag } from '@/types'
 import { bigPct, money, share, useLinesResult, whole } from './useLinesResult'
 import type { PortfolioData } from './usePortfolioData'
 
@@ -15,11 +15,23 @@ beforeEach(() => {
   useCatalogStore().categories = lineCategories()
 })
 
+// The arithmetic is tested on fixed tags, so it does not move when the researched tags change.
+const tag = (ticker: string, category: ValuesTag['category'], strength: 1 | 2 | 3): ValuesTag => ({ ticker, category, strength, reason: 'Fixture.', sourceUrl: 'https://example.com/record' })
+const FIXTURE_TAGS: ValuesTag[] = [
+  tag('XOM', 'environment', 3),
+  tag('XOM', 'political', 1),
+  tag('MSFT', 'privacy', 2),
+  tag('MSFT', 'taxes', 1),
+  tag('AAPL', 'taxes', 2),
+  tag('LMT', 'military', 3),
+  tag('LMT', 'political', 2),
+]
+
 const row = (ticker: string, weight: number): CompanyRow => ({ ticker, weight, valueUsd: weight * 1000, slices: [{ via: 'VOO', weight }] })
 
 function fakeData(rows: CompanyRow[], selected: string[]): PortfolioData {
   const portfolio = { id: 'VOO', name: 'Vanguard S&P 500 ETF', origin: 'fund', totalUsd: 1000, holdings: [] } as unknown as Portfolio
-  const tags = sampleLineTags(rows.map((r) => r.ticker))
+  const tags = FIXTURE_TAGS.filter((t) => rows.some((r) => r.ticker === t.ticker))
   const names: Record<string, string> = { XOM: 'ExxonMobil', MSFT: 'Microsoft', AAPL: 'Apple' }
   return {
     status: ref('ready'),

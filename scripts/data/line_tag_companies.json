@@ -1,0 +1,1069 @@
+{
+ "meta": {
+  "chosenOn": "2026-11-29",
+  "rule": "The tickers in scripts/alpaca_seed.mjs, then the largest holdings of SPY, VOO, VTI by average weight, until each fund is 90% covered or 150 companies are reached.",
+  "holdingsSource": "TickerInside (CC BY 4.0), https://tickerinside.com",
+  "holdingsAsOf": {
+   "SPY": "2026-11-25",
+   "VOO": "2026-09-30",
+   "VTI": "2026-09-30"
+  },
+  "coverage": {
+   "SPY": 0.8094,
+   "VOO": 0.8293,
+   "VTI": 0.7405
+  }
+ },
+ "companies": [
+  {
+   "ticker": "AAPL",
+   "name": "Apple Inc.",
+   "sector": "Information Technology",
+   "fromSeed": true,
+   "averageWeight": 0.074589
+  },
+  {
+   "ticker": "MSFT",
+   "name": "Microsoft",
+   "sector": "Information Technology",
+   "fromSeed": true,
+   "averageWeight": 0.056146
+  },
+  {
+   "ticker": "NVDA",
+   "name": "Nvidia",
+   "sector": "Information Technology",
+   "fromSeed": true,
+   "averageWeight": 0.071166
+  },
+  {
+   "ticker": "GOOGL",
+   "name": "Alphabet Inc.",
+   "sector": "Communication Services",
+   "fromSeed": true,
+   "averageWeight": 0.028052
+  },
+  {
+   "ticker": "AMZN",
+   "name": "Amazon",
+   "sector": "Consumer Discretionary",
+   "fromSeed": true,
+   "averageWeight": 0.03627
+  },
+  {
+   "ticker": "JPM",
+   "name": "JPMorgan Chase",
+   "sector": "Financials",
+   "fromSeed": true,
+   "averageWeight": 0.012974
+  },
+  {
+   "ticker": "V",
+   "name": "Visa Inc.",
+   "sector": "Financials",
+   "fromSeed": true,
+   "averageWeight": 0.009712
+  },
+  {
+   "ticker": "COST",
+   "name": "Costco",
+   "sector": "Consumer Staples",
+   "fromSeed": true,
+   "averageWeight": 0.00647
+  },
+  {
+   "ticker": "XOM",
+   "name": "ExxonMobil",
+   "sector": "Energy",
+   "fromSeed": true,
+   "averageWeight": 0.009947
+  },
+  {
+   "ticker": "CVX",
+   "name": "Chevron Corporation",
+   "sector": "Energy",
+   "fromSeed": true,
+   "averageWeight": 0.006025
+  },
+  {
+   "ticker": "LMT",
+   "name": "Lockheed Martin",
+   "sector": "Industrials",
+   "fromSeed": true,
+   "averageWeight": 0.001712
+  },
+  {
+   "ticker": "RTX",
+   "name": "RTX Corporation",
+   "sector": "Industrials",
+   "fromSeed": true,
+   "averageWeight": 0.003826
+  },
+  {
+   "ticker": "PM",
+   "name": "Philip Morris International",
+   "sector": "Consumer Staples",
+   "fromSeed": true,
+   "averageWeight": 0.004402
+  },
+  {
+   "ticker": "MO",
+   "name": "Altria",
+   "sector": "Consumer Staples",
+   "fromSeed": true,
+   "averageWeight": 0.001766
+  },
+  {
+   "ticker": "JNJ",
+   "name": "Johnson & Johnson",
+   "sector": "Health Care",
+   "fromSeed": true,
+   "averageWeight": 0.009678
+  },
+  {
+   "ticker": "PFE",
+   "name": "Pfizer",
+   "sector": "Health Care",
+   "fromSeed": true,
+   "averageWeight": 0.002433
+  },
+  {
+   "ticker": "LVS",
+   "name": "Las Vegas Sands",
+   "sector": "Consumer Discretionary",
+   "fromSeed": true,
+   "averageWeight": 0.000149
+  },
+  {
+   "ticker": "AVGO",
+   "name": "Broadcom",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.023748
+  },
+  {
+   "ticker": "META",
+   "name": "Meta Platforms",
+   "sector": "Communication Services",
+   "fromSeed": false,
+   "averageWeight": 0.022594
+  },
+  {
+   "ticker": "GOOG",
+   "name": "Alphabet Inc.",
+   "sector": "Communication Services",
+   "fromSeed": false,
+   "averageWeight": 0.022361
+  },
+  {
+   "ticker": "TSLA",
+   "name": "Tesla, Inc.",
+   "sector": "Consumer Discretionary",
+   "fromSeed": false,
+   "averageWeight": 0.01537
+  },
+  {
+   "ticker": "MU",
+   "name": "Micron Technology",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.015208
+  },
+  {
+   "ticker": "LLY",
+   "name": "Eli Lilly",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.015132
+  },
+  {
+   "ticker": "BRK.B",
+   "name": "Berkshire Hathaway",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.01453
+  },
+  {
+   "ticker": "AMD",
+   "name": "Advanced Micro Devices",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.013158
+  },
+  {
+   "ticker": "WMT",
+   "name": "Walmart",
+   "sector": "Consumer Staples",
+   "fromSeed": false,
+   "averageWeight": 0.007572
+  },
+  {
+   "ticker": "ABBV",
+   "name": "AbbVie",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.007238
+  },
+  {
+   "ticker": "MA",
+   "name": "Mastercard",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.007086
+  },
+  {
+   "ticker": "INTC",
+   "name": "Intel",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.006934
+  },
+  {
+   "ticker": "PLTR",
+   "name": "Palantir Technologies",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.00606
+  },
+  {
+   "ticker": "CSCO",
+   "name": "Cisco",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.005879
+  },
+  {
+   "ticker": "PG",
+   "name": "Procter & Gamble",
+   "sector": "Consumer Staples",
+   "fromSeed": false,
+   "averageWeight": 0.005409
+  },
+  {
+   "ticker": "MRK",
+   "name": "Merck & Co.",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.005305
+  },
+  {
+   "ticker": "KO",
+   "name": "The Coca-Cola Company",
+   "sector": "Consumer Staples",
+   "fromSeed": false,
+   "averageWeight": 0.005234
+  },
+  {
+   "ticker": "AMAT",
+   "name": "Applied Materials",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.005228
+  },
+  {
+   "ticker": "LRCX",
+   "name": "Lam Research",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.005194
+  },
+  {
+   "ticker": "BAC",
+   "name": "Bank of America",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.005132
+  },
+  {
+   "ticker": "CAT",
+   "name": "Caterpillar Inc.",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.004924
+  },
+  {
+   "ticker": "GE",
+   "name": "GE Aerospace",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.004881
+  },
+  {
+   "ticker": "UNH",
+   "name": "UnitedHealth Group",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.004836
+  },
+  {
+   "ticker": "PANW",
+   "name": "Palo Alto Networks",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.004672
+  },
+  {
+   "ticker": "HD",
+   "name": "The Home Depot",
+   "sector": "Consumer Discretionary",
+   "fromSeed": false,
+   "averageWeight": 0.004661
+  },
+  {
+   "ticker": "NFLX",
+   "name": "Netflix",
+   "sector": "Communication Services",
+   "fromSeed": false,
+   "averageWeight": 0.004113
+  },
+  {
+   "ticker": "TXN",
+   "name": "Texas Instruments",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.003784
+  },
+  {
+   "ticker": "TMO",
+   "name": "Thermo Fisher Scientific",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.00376
+  },
+  {
+   "ticker": "CRWD",
+   "name": "CrowdStrike",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.003681
+  },
+  {
+   "ticker": "WFC",
+   "name": "Wells Fargo",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.003641
+  },
+  {
+   "ticker": "GS",
+   "name": "Goldman Sachs",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.003589
+  },
+  {
+   "ticker": "AMGN",
+   "name": "Amgen",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.003554
+  },
+  {
+   "ticker": "GEV",
+   "name": "GE Vernova",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.003455
+  },
+  {
+   "ticker": "LIN",
+   "name": "Linde plc",
+   "sector": "Materials",
+   "fromSeed": false,
+   "averageWeight": 0.003401
+  },
+  {
+   "ticker": "KLAC",
+   "name": "KLA Corporation",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.00339
+  },
+  {
+   "ticker": "ORCL",
+   "name": "Oracle Corporation",
+   "sector": null,
+   "fromSeed": false,
+   "averageWeight": 0.003376
+  },
+  {
+   "ticker": "IBM",
+   "name": "International Business Machines Corporation",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.003224
+  },
+  {
+   "ticker": "MS",
+   "name": "Morgan Stanley",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.003218
+  },
+  {
+   "ticker": "C",
+   "name": "Citigroup",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.003072
+  },
+  {
+   "ticker": "ANET",
+   "name": "Arista Networks",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.002995
+  },
+  {
+   "ticker": "APH",
+   "name": "Amphenol",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.002966
+  },
+  {
+   "ticker": "GILD",
+   "name": "Gilead Sciences",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.002954
+  },
+  {
+   "ticker": "SNDK",
+   "name": "Sandisk Corporation",
+   "sector": null,
+   "fromSeed": false,
+   "averageWeight": 0.002906
+  },
+  {
+   "ticker": "DIS",
+   "name": "The Walt Disney Company",
+   "sector": "Communication Services",
+   "fromSeed": false,
+   "averageWeight": 0.002905
+  },
+  {
+   "ticker": "VZ",
+   "name": "Verizon",
+   "sector": "Communication Services",
+   "fromSeed": false,
+   "averageWeight": 0.002886
+  },
+  {
+   "ticker": "QCOM",
+   "name": "Qualcomm",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.002842
+  },
+  {
+   "ticker": "MRVL",
+   "name": "Marvell Technology",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.002838
+  },
+  {
+   "ticker": "ADI",
+   "name": "Analog Devices",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.002723
+  },
+  {
+   "ticker": "PEP",
+   "name": "PepsiCo",
+   "sector": "Consumer Staples",
+   "fromSeed": false,
+   "averageWeight": 0.002717
+  },
+  {
+   "ticker": "ABT",
+   "name": "Abbott Laboratories",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.002648
+  },
+  {
+   "ticker": "MCD",
+   "name": "McDonald's",
+   "sector": "Consumer Discretionary",
+   "fromSeed": false,
+   "averageWeight": 0.002648
+  },
+  {
+   "ticker": "CRM",
+   "name": "Salesforce",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.002636
+  },
+  {
+   "ticker": "STX",
+   "name": "Seagate Technology",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.002584
+  },
+  {
+   "ticker": "WELL",
+   "name": "Welltower",
+   "sector": "Real Estate",
+   "fromSeed": false,
+   "averageWeight": 0.002549
+  },
+  {
+   "ticker": "UNP",
+   "name": "Union Pacific Corporation",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.002505
+  },
+  {
+   "ticker": "DE",
+   "name": "Deere & Company",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.0025
+  },
+  {
+   "ticker": "NEE",
+   "name": "NextEra Energy",
+   "sector": "Utilities",
+   "fromSeed": false,
+   "averageWeight": 0.002468
+  },
+  {
+   "ticker": "T",
+   "name": "AT&T",
+   "sector": "Communication Services",
+   "fromSeed": false,
+   "averageWeight": 0.002452
+  },
+  {
+   "ticker": "AXP",
+   "name": "American Express",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.002396
+  },
+  {
+   "ticker": "SCHW",
+   "name": "Charles Schwab Corporation",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.00235
+  },
+  {
+   "ticker": "BLK",
+   "name": "BlackRock",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.002327
+  },
+  {
+   "ticker": "COP",
+   "name": "ConocoPhillips",
+   "sector": "Energy",
+   "fromSeed": false,
+   "averageWeight": 0.002317
+  },
+  {
+   "ticker": "TJX",
+   "name": "TJX Companies",
+   "sector": "Consumer Discretionary",
+   "fromSeed": false,
+   "averageWeight": 0.002272
+  },
+  {
+   "ticker": "ETN",
+   "name": "Eaton Corporation",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.002267
+  },
+  {
+   "ticker": "ISRG",
+   "name": "Intuitive Surgical",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.002192
+  },
+  {
+   "ticker": "BA",
+   "name": "Boeing",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.002112
+  },
+  {
+   "ticker": "DHR",
+   "name": "Danaher Corporation",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.002103
+  },
+  {
+   "ticker": "WDC",
+   "name": "Western Digital",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.00207
+  },
+  {
+   "ticker": "VRTX",
+   "name": "Vertex Pharmaceuticals",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.002042
+  },
+  {
+   "ticker": "UBER",
+   "name": "Uber",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.002042
+  },
+  {
+   "ticker": "DELL",
+   "name": "Dell Technologies",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.002022
+  },
+  {
+   "ticker": "PGR",
+   "name": "Progressive Corporation",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001906
+  },
+  {
+   "ticker": "BMY",
+   "name": "Bristol Myers Squibb",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.001901
+  },
+  {
+   "ticker": "ACN",
+   "name": "Accenture plc",
+   "sector": null,
+   "fromSeed": false,
+   "averageWeight": 0.001869
+  },
+  {
+   "ticker": "SPGI",
+   "name": "S&P Global",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001866
+  },
+  {
+   "ticker": "NOW",
+   "name": "ServiceNow",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.001844
+  },
+  {
+   "ticker": "PLD",
+   "name": "Prologis",
+   "sector": "Real Estate",
+   "fromSeed": false,
+   "averageWeight": 0.001833
+  },
+  {
+   "ticker": "CB",
+   "name": "Chubb Limited",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001808
+  },
+  {
+   "ticker": "BKNG",
+   "name": "Booking Holdings",
+   "sector": "Consumer Discretionary",
+   "fromSeed": false,
+   "averageWeight": 0.00178
+  },
+  {
+   "ticker": "PH",
+   "name": "Parker Hannifin",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001766
+  },
+  {
+   "ticker": "NEM",
+   "name": "Newmont",
+   "sector": "Materials",
+   "fromSeed": false,
+   "averageWeight": 0.001742
+  },
+  {
+   "ticker": "COF",
+   "name": "Capital One",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001739
+  },
+  {
+   "ticker": "LOW",
+   "name": "Lowe's",
+   "sector": "Consumer Discretionary",
+   "fromSeed": false,
+   "averageWeight": 0.001703
+  },
+  {
+   "ticker": "MDT",
+   "name": "Medtronic",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.001693
+  },
+  {
+   "ticker": "SBUX",
+   "name": "Starbucks",
+   "sector": "Consumer Discretionary",
+   "fromSeed": false,
+   "averageWeight": 0.00169
+  },
+  {
+   "ticker": "ADP",
+   "name": "Automatic Data Processing",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001661
+  },
+  {
+   "ticker": "MCK",
+   "name": "McKesson Corporation",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.001631
+  },
+  {
+   "ticker": "CVS",
+   "name": "CVS Health",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.00161
+  },
+  {
+   "ticker": "MPC",
+   "name": "Marathon Petroleum",
+   "sector": "Energy",
+   "fromSeed": false,
+   "averageWeight": 0.001589
+  },
+  {
+   "ticker": "GLW",
+   "name": "Corning Inc.",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.001586
+  },
+  {
+   "ticker": "VLO",
+   "name": "Valero Energy",
+   "sector": "Energy",
+   "fromSeed": false,
+   "averageWeight": 0.001572
+  },
+  {
+   "ticker": "SYK",
+   "name": "Stryker Corporation",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.001544
+  },
+  {
+   "ticker": "FTNT",
+   "name": "Fortinet",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.001511
+  },
+  {
+   "ticker": "CME",
+   "name": "CME Group",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001507
+  },
+  {
+   "ticker": "SO",
+   "name": "Southern Company",
+   "sector": "Utilities",
+   "fromSeed": false,
+   "averageWeight": 0.001495
+  },
+  {
+   "ticker": "PSX",
+   "name": "Phillips 66",
+   "sector": "Energy",
+   "fromSeed": false,
+   "averageWeight": 0.001485
+  },
+  {
+   "ticker": "BNY",
+   "name": "BNY Mellon",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001479
+  },
+  {
+   "ticker": "EQIX",
+   "name": "Equinix",
+   "sector": "Real Estate",
+   "fromSeed": false,
+   "averageWeight": 0.001477
+  },
+  {
+   "ticker": "TT",
+   "name": "Trane Technologies",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001432
+  },
+  {
+   "ticker": "ADBE",
+   "name": "Adobe Inc.",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.001413
+  },
+  {
+   "ticker": "DUK",
+   "name": "Duke Energy",
+   "sector": "Utilities",
+   "fromSeed": false,
+   "averageWeight": 0.001407
+  },
+  {
+   "ticker": "PWR",
+   "name": "Quanta Services",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001385
+  },
+  {
+   "ticker": "ICE",
+   "name": "Intercontinental Exchange",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001357
+  },
+  {
+   "ticker": "USB",
+   "name": "U.S. Bancorp",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001355
+  },
+  {
+   "ticker": "FCX",
+   "name": "Freeport-McMoRan",
+   "sector": "Materials",
+   "fromSeed": false,
+   "averageWeight": 0.00134
+  },
+  {
+   "ticker": "MMM",
+   "name": "3M",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001339
+  },
+  {
+   "ticker": "MRSH",
+   "name": "Marsh McLennan",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001339
+  },
+  {
+   "ticker": "CSX",
+   "name": "CSX Corporation",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001336
+  },
+  {
+   "ticker": "APP",
+   "name": "AppLovin",
+   "sector": "Communication Services",
+   "fromSeed": false,
+   "averageWeight": 0.001332
+  },
+  {
+   "ticker": "PNC",
+   "name": "PNC Financial Services",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001324
+  },
+  {
+   "ticker": "HWM",
+   "name": "Howmet Aerospace",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001319
+  },
+  {
+   "ticker": "CDNS",
+   "name": "Cadence Design Systems",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.00131
+  },
+  {
+   "ticker": "JCI",
+   "name": "Johnson Controls",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001309
+  },
+  {
+   "ticker": "GD",
+   "name": "General Dynamics",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001305
+  },
+  {
+   "ticker": "EMR",
+   "name": "Emerson Electric",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001302
+  },
+  {
+   "ticker": "BX",
+   "name": "Blackstone Inc.",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001289
+  },
+  {
+   "ticker": "VRT",
+   "name": "Vertiv",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001251
+  },
+  {
+   "ticker": "WM",
+   "name": "Waste Management",
+   "sector": "Industrials",
+   "fromSeed": false,
+   "averageWeight": 0.001248
+  },
+  {
+   "ticker": "ELV",
+   "name": "Elevance Health",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.001243
+  },
+  {
+   "ticker": "REGN",
+   "name": "Regeneron Pharmaceuticals",
+   "sector": "Health Care",
+   "fromSeed": false,
+   "averageWeight": 0.001242
+  },
+  {
+   "ticker": "WMB",
+   "name": "Williams Companies",
+   "sector": "Energy",
+   "fromSeed": false,
+   "averageWeight": 0.001236
+  },
+  {
+   "ticker": "CEG",
+   "name": "Constellation Energy",
+   "sector": "Utilities",
+   "fromSeed": false,
+   "averageWeight": 0.001229
+  },
+  {
+   "ticker": "CMCSA",
+   "name": "Comcast",
+   "sector": "Communication Services",
+   "fromSeed": false,
+   "averageWeight": 0.001229
+  },
+  {
+   "ticker": "SNPS",
+   "name": "Synopsys",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.001218
+  },
+  {
+   "ticker": "MAR",
+   "name": "Marriott International",
+   "sector": "Consumer Discretionary",
+   "fromSeed": false,
+   "averageWeight": 0.001199
+  },
+  {
+   "ticker": "AMT",
+   "name": "American Tower",
+   "sector": "Real Estate",
+   "fromSeed": false,
+   "averageWeight": 0.001195
+  },
+  {
+   "ticker": "MSI",
+   "name": "Motorola Solutions",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.00119
+  },
+  {
+   "ticker": "MDLZ",
+   "name": "Mondelez International",
+   "sector": "Consumer Staples",
+   "fromSeed": false,
+   "averageWeight": 0.001174
+  },
+  {
+   "ticker": "SHW",
+   "name": "Sherwin-Williams",
+   "sector": "Materials",
+   "fromSeed": false,
+   "averageWeight": 0.001172
+  },
+  {
+   "ticker": "TRV",
+   "name": "The Travelers Companies",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.00117
+  },
+  {
+   "ticker": "DDOG",
+   "name": "Datadog",
+   "sector": "Information Technology",
+   "fromSeed": false,
+   "averageWeight": 0.001166
+  },
+  {
+   "ticker": "TMUS",
+   "name": "T-Mobile US",
+   "sector": "Communication Services",
+   "fromSeed": false,
+   "averageWeight": 0.001148
+  },
+  {
+   "ticker": "HOOD",
+   "name": "Robinhood Markets",
+   "sector": "Financials",
+   "fromSeed": false,
+   "averageWeight": 0.001135
+  }
+ ]
+}

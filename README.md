@@ -4,11 +4,13 @@ Rally shows which companies are inside your funds and which ones cross the lines
 
 The UI is **Rally V7** (Figma page "Rally V7", described in `docs/STYLE.md`). Official security metadata comes from Alpaca's Assets API; current prices and historical bars come from the Alpaca Market Data API. Dated ETF constituent weights come from TickerInside's keyless API. Alpaca paper trading is available when server credentials are configured; other brokerage connections use a live-priced demo account.
 
-**Sample data:** the nine lines are the issues from the Rally Investor Survey (question 11). Which companies cross which line is hand-written sample data in `src/data/lines.ts`, each tag pointing at the public record it would come from (USAspending, EPA ECHO, OSHA, FTC, FEC, EEOC, SEC EDGAR, Federal Register). The updates on Receipts, the Explore page and Redirect deposits are sample too. See `docs/PROGRESS.md` › Placeholders.
+**Values tags:** the nine lines are the issues from the Rally Investor Survey (question 11). Which companies cross which line is researched by Claude with web search (`scripts/data/tag_lines.py`) and saved in `src/data/generated/line-tags.json`. Every tag has a strength, a one-line reason and a link to a page about that company (an agency or court record, an SEC filing or a news report). The tags are still being reviewed: `docs/tags-review.csv` lists all of them for spot-checking. Only the largest companies are researched (see `scripts/data/line_tag_companies.json`); a company outside that list is never flagged.
+
+**Sample data:** the updates on Receipts, the Explore page and Redirect deposits. See `docs/PROGRESS.md` › Placeholders.
 
 The product brief is `docs/PRD.md`. Build status, open conflicts and placeholders are tracked in `docs/PROGRESS.md`.
 
-> Live market data; sample values tags. Rally shares information, not investment advice.
+> Live market data; AI-researched values tags with sources, still being reviewed. Rally shares information, not investment advice.
 
 ## Run it
 
@@ -58,7 +60,7 @@ Opening a Plus screen on the free plan goes to `/upgrade?next=…` and returns t
 src/types.ts        shared types (Security, Portfolio, Exclusions, …)
 src/state/          active portfolio and exclusions; persisted to localStorage
 src/router/         the routes and the plan gate
-src/data/           Alpaca provider and browser client; lines.ts holds the nine lines and their sample tags; test-only legacy fixtures are not bundled
+src/data/           Alpaca provider and browser client; lines.ts holds the nine lines and reads the researched tags from generated/line-tags.json; test-only legacy fixtures are not bundled
 api/                Vercel function for the same-origin Alpaca middleware
 server/             Alpaca and TickerInside requests, pagination, validation, caching and aggregation
 src/domain/         pure functions: look-through, exposure, exclusions, back-test, trades

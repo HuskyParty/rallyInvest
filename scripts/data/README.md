@@ -1,3 +1,23 @@
+# Data scripts
+
+## Line tags (used by the app)
+
+`tag_lines.py` researches which companies cross which of the nine lines in `src/data/lines.ts`, with Claude and web search. The app reads its output, `src/data/generated/line-tags.json`.
+
+```bash
+pip install anthropic
+export RALLY_ANTHROPIC_KEY=...                   # read by the script and passed to the SDK; never written anywhere
+python scripts/data/tag_lines.py --companies     # choose the companies -> line_tag_companies.json
+python scripts/data/tag_lines.py --only LMT XOM  # try a few first
+python scripts/data/tag_lines.py                 # research the rest (resumable; stops at --budget, default $25)
+python scripts/data/tag_lines.py --export        # -> src/data/generated/line-tags.json and docs/tags-review.csv
+```
+
+- **Companies:** the tickers in `scripts/alpaca_seed.mjs`, then the largest holdings of SPY, VOO and VTI (TickerInside, the same holdings the app loads) until each fund is 90% covered or 150 companies are reached. The cap comes first; `line_tag_companies.json` records the coverage.
+- **What keeps a tag honest:** a tag is kept only if its source link is a page the web search returned in that run and is not a bare home page. Anything else is dropped and recorded under `dropped` in `out/line_tags.raw.json` (not committed), next to the full findings for each company.
+- **Review:** to remove a tag, add it to `line_tag_removed.json` with the reason and run `--export` again. Do not edit the generated JSON by hand.
+- **Cost:** about $0.11 a company on `claude-haiku-5-5` (up to 10 searches at $10 per 1,000, plus tokens). The script's figure is an estimate from the API's usage numbers; the Claude Console has the exact bill.
+
 # Legacy test-fixture data scripts
 
 Production no longer reads these files. They remain only for deterministic domain/unit tests that exercise the old pure back-test, exposure and trade algorithms without requiring Alpaca credentials. The production module graph uses `src/data/alpaca.ts`.
@@ -7,7 +27,7 @@ Production no longer reads these files. They remain only for deterministic domai
 | `pull_prices.py` | Yes, run on 2026-11-16 | `securities.json`, `funds.json`, `prices.json` | Pulls names, Yahoo Finance sector and industry, market cap, last close and about five years of daily adjusted closes for every ticker in `universe.json`. Fund holdings are weighted by market cap. |
 | `placeholder_tags.py` | Yes | `tags.json` | Placeholder values tags: industry-label rules plus a short hand-checked list. Stands in for the script below. |
 | `backtest_reference.py` | Yes | `src/domain/__fixtures__/backtest_reference.json` | Placeholder for the team's verified back-test script: an independent pandas version of the method in `src/domain/backtest.ts`, run over 17 scenarios. `backtest.reference.test.ts` checks the TypeScript against it. |
-| `tag_values.py` | **No** | `out/tags.candidate.json`, then `tags.json` with `--promote` | The real tagging step: Claude searches the web for each company and proposes tags with a strength, a reason and a source link. Needs an Anthropic credential and a human review of every tag before `--promote`, which replaces the tags of the researched companies and leaves the rest of `tags.json` alone. |
+| `tag_values.py` | **No** (superseded by `tag_lines.py` above, which tags the nine lines) | `out/tags.candidate.json`, then `tags.json` with `--promote` | The real tagging step: Claude searches the web for each company and proposes tags with a strength, a reason and a source link. Needs an Anthropic credential and a human review of every tag before `--promote`, which replaces the tags of the researched companies and leaves the rest of `tags.json` alone. |
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate

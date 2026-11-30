@@ -13,16 +13,17 @@ The V7 design (Figma page "Rally V7") replaces the whole UI. The data, domain an
 
 | Live | Sample (marked on screen) |
 | --- | --- |
-| Fund and stock search, prices, history (Alpaca) | Which companies cross which line (`src/data/lines.ts`) |
-| Fund holdings with date and CC BY 4.0 attribution (TickerInside) | Updates on Receipts (`SAMPLE_ALERTS`) |
-| Exposure, receipt, dot grid, breakdown, back-test, swaps, trades | Explore, the example alert email, Redirect deposits, landing previews |
+| Fund and stock search, prices, history (Alpaca) | Updates on Receipts (`SAMPLE_ALERTS`) |
+| Fund holdings with date and CC BY 4.0 attribution (TickerInside) | Explore, the example alert email, Redirect deposits, landing previews |
+| Exposure, receipt, dot grid, breakdown, back-test, swaps, trades | |
+| Which companies cross which line: AI-researched with sources, in review (`src/data/generated/line-tags.json`) | |
 | Alpaca paper account and orders, when keys are set | Sign-in code (any six digits), Plus upgrade (no payment) |
 
 **Verification:** `npm run typecheck` and `npm test` pass. `e2e/demo.spec.ts` is rewritten for the V7 flow (check SPY → receipt → save → Home → Breakdown with the TickerInside line; tickers AAPL, MSFT → Breakdown; What-if switch; Basket → review → Plus gate → trades → done; Reset demo). Last run: 2026-11-27, passing, with no console errors and no request beyond the app's own files. The same steps were also walked by hand in a browser against a local mock of `/api/market-data`.
 
 ### Conflicts logged with V7
 
-16. **Sample values tags.** v1 removed every fabricated dataset ("no bundled values-tag dataset, no fabricated alert feed"). V7 needs companies on the nine survey lines, and no source-checked tags exist yet, so the team chose hand-written sample tags. Every tag carries a reason and the public record it would come from, and every screen that shows one says it is sample. Replace with real tags before anyone relies on a result.
+16. **Values tags (was: sample values tags).** Resolved on 2026-11-29 for issue #21: the hand-written sample tags are replaced by tags researched by Claude with web search (see "Values tags" below). They are labelled on screen as AI-researched and still being reviewed, because only 20 of 526 have been checked by opening the source.
 17. **Lines replace categories.** The PRD's values categories and the v1 sector lines are replaced by the nine issues from the Rally Investor Survey (question 11): Military & defense, Environment & climate, Human rights & conflict, Labor practices, Data privacy (picked by default), Political donations, Diversity & inclusion, Corporate taxes, Animal welfare. Each has a one-line description.
 18. **Vocabulary and navigation.** V7 uses Figma's words throughout: lines, receipts, basket, Home. Tabs are Home, What-if, Basket, Receipts, Lines, Explore. This settles conflicts 4 and 11 in V7's favour.
 19. **Result before signup.** The PRD allowed only a one-line count before a free account (conflict 13). V7 shows the full receipt and lets people share it; the breakdown, What-if and Basket come after a free account.
@@ -52,15 +53,23 @@ Each of the 15 conflicts logged under "Open conflicts" below, checked against th
 | 14 | Redirect new money | Back in V7 (two frames); a sample page in the app | **Open:** keep as a sample or cut. |
 | 15 | Home tab | V7 has one | Closed. |
 
-**Still open for the team:** sample values tags (16), the receipt and sharing before signup (10, 13, 19, 20), the basket flow (21: Figma opens an account and adds money; the app uses trade approval), Redirect deposits (14), and the five default lines (5).
+**Still open for the team:** review of the AI-researched values tags (16, `docs/tags-review.csv`), the receipt and sharing before signup (10, 13, 19, 20), the basket flow (21: Figma opens an account and adds money; the app uses trade approval), Redirect deposits (14), and the five default lines (5).
 
 **Screens and states in the app with no V7 frame:** What-if (the whole screen); Trades and the Done page's "Your list is ready" version; Breakdown's holdings table and "why flagged" dialog; Home's loading and "check a fund first" states; the Receipts locked preview on the free plan; Connect's "already connected" state and step 3 (the frame shows "Choose a fund"; the app shows the holdings found); the printing error; Not found.
 
 The two frames once measured from PNG exports (Zero conflicts, Data unavailable) now have V7 frames read from Figma. `docs/STYLE.md` was rewritten for V7.
 
+### Values tags (issue #21, 2026-11-29)
+
+- **What:** `scripts/data/tag_lines.py` researched 149 companies (150 tickers; GOOG takes GOOGL's tags) against the nine lines with `claude-haiku-5-5` and web search. Result: 526 tags in `src/data/generated/line-tags.json`, read by `src/data/lines.ts`. Every tag has a strength, a one-line reason and a link to a page the search returned.
+- **Companies:** the 17 tickers in `scripts/alpaca_seed.mjs`, then the largest SPY, VOO and VTI holdings. The 150 cap came before the 90% goal: the list covers 81% of SPY, 83% of VOO and 74% of VTI by weight. A company outside the list is never flagged, so a fund still reads lower than it should.
+- **Review so far:** 20 random tags checked by opening the source. 2 removed, 4 reworded (see `scripts/data/line_tag_removed.json`). The other tags are unchecked: `docs/tags-review.csv` lists all of them.
+- **Known weaknesses:** almost every company is on the Political donations line (138 of 150), since any large company lobbies; some reasons add a clause the source does not cover (a PAC mentioned beside a lobbying filing); some sources are secondary trackers or trade news, not primary records; a few tags rest on a lawsuit that was only filed.
+- **Cost:** about $15 (the script's estimate from API usage figures).
+
 ### Placeholders added with V7
 
-- **Line tags** (`src/data/lines.ts`): about 55 large US companies, hand-written. Companies outside that list are never flagged, so a fund can read lower than it should.
+- **Line tags**: no longer a placeholder. See "Values tags" below.
 - **Updates** (`SAMPLE_ALERTS`): five invented examples on XOM, LMT, PLTR, META and AMZN.
 - **Lines you add yourself**: kept for the visit and shown on Lines, not checked against anything.
 - **Explore, Redirect, the alert email and the landing previews** run on `src/landing/sample.js`.
