@@ -71,6 +71,19 @@ describe('Alpaca market data middleware', () => {
     expect(JSON.stringify(result)).not.toContain('secret')
   })
 
+  it('accepts the key names the paper-trading setup used first', async () => {
+    const apple = { id: '1', class: 'us_equity', exchange: 'NASDAQ', symbol: 'AAPL', name: 'Apple Inc. Common Stock', status: 'active', tradable: true, fractionable: true }
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify([apple]))) as typeof fetch
+    const result = await handleMarketDataRequest(
+      new URL('http://localhost/api/market-data?mode=assets&symbols=AAPL'),
+      { ALPACA_KEY_ID: 'legacy-key', ALPACA_SECRET_KEY: 'legacy-secret' },
+      { fetchImpl },
+    )
+    expect(result.status).toBe(200)
+    const headers = vi.mocked(fetchImpl).mock.calls[0][1]?.headers as Record<string, string>
+    expect(headers['APCA-API-KEY-ID']).toBe('legacy-key')
+  })
+
   it('returns an actionable no-store error when server credentials are absent', async () => {
     const result = await handleMarketDataRequest(new URL('http://localhost/api/market-data?symbols=AAPL'), {})
     expect(result.status).toBe(503)

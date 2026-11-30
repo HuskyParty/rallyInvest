@@ -52,8 +52,9 @@ function defaultHistoryEnd(now) {
 }
 
 function credentialsFrom(env) {
-  const key = env.ALPACA_API_KEY_ID || env.APCA_API_KEY_ID
-  const secret = env.ALPACA_API_SECRET_KEY || env.APCA_API_SECRET_KEY
+  // ALPACA_KEY_ID / ALPACA_SECRET_KEY are the names the paper-trading setup used first; accept them here too.
+  const key = (env.ALPACA_API_KEY_ID || env.APCA_API_KEY_ID || env.ALPACA_KEY_ID)?.trim()
+  const secret = (env.ALPACA_API_SECRET_KEY || env.APCA_API_SECRET_KEY || env.ALPACA_SECRET_KEY)?.trim()
   if (!key || !secret) {
     throw new MarketDataError(
       503,
