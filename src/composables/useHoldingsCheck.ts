@@ -1,6 +1,7 @@
 // Home's check: turn what the user typed into a portfolio and count what conflicts with the
 // categories they picked. Data comes from the provider; the arithmetic is the domain's.
 import { provider } from '@/data'
+import { MarketDataError } from '@/data/alpaca-client'
 import { totalFlagged } from '@/domain/exposure'
 import { type CompanyRow, buildTickerPortfolio, closestTicker, lookThrough, parseTickerInput, resizePortfolio } from '@/domain/portfolio'
 import { readText, type OcrProgress } from '@/data/ocr'
@@ -98,9 +99,12 @@ const MAX_NAME_LOOKUPS = 15
  */
 /** Rally read the screenshot but couldn't reach market data to check what it read. */
 export class LookupUnavailable extends Error {
+  /** The server has no market data keys at all, so trying again won't help. */
+  readonly notSetUp: boolean
   constructor(cause: unknown) {
     super('Market data is unavailable, so the holdings read from the screenshot could not be checked.', { cause })
     this.name = 'LookupUnavailable'
+    this.notSetUp = cause instanceof MarketDataError && cause.code === 'alpaca_not_configured'
   }
 }
 

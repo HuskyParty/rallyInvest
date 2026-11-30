@@ -46,7 +46,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 // Screenshot import: read on this device, then the person checks the list before continuing.
 const fileInput = ref<HTMLInputElement | null>(null)
-const shot = ref<'off' | 'reading' | 'review' | 'empty' | 'error' | 'offline'>('off')
+const shot = ref<'off' | 'reading' | 'review' | 'empty' | 'error' | 'offline' | 'unconfigured'>('off')
 let lastShot: Blob | null = null
 const progress = ref(0)
 const found = ref<ScreenshotHolding[]>([])
@@ -83,7 +83,7 @@ async function readShot(file: Blob) {
     shot.value = found.value.length ? 'review' : 'empty'
   } catch (error) {
     console.warn('Screenshot import failed', error)
-    shot.value = error instanceof LookupUnavailable ? 'offline' : 'error'
+    shot.value = !(error instanceof LookupUnavailable) ? 'error' : error.notSetUp ? 'unconfigured' : 'offline'
   }
 }
 function pickShot() {
@@ -161,6 +161,13 @@ const cta = computed(() => {
         <div class="shot-actions">
           <button type="button" class="btn-link" @click="retryShot">Try Again</button>
           <button type="button" class="btn-link" @click="clearShot">Cancel</button>
+        </div>
+      </div>
+      <div v-else-if="shot === 'unconfigured'" class="card-pad" role="alert">
+        <p class="t">Couldn’t check the holdings in your screenshot.</p>
+        <p class="dim">Market data isn’t set up on this site yet, so Rally can’t look up what it read. Type your tickers in the search box instead.</p>
+        <div class="shot-actions">
+          <button type="button" class="btn-link" @click="clearShot">OK</button>
         </div>
       </div>
     </template>

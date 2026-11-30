@@ -98,3 +98,14 @@ test('says market data is down instead of blaming the image, and tries again', a
   await page.getByRole('button', { name: 'Try Again' }).click()
   await expect(page.getByTestId('screenshot-holdings').locator('.tk')).toHaveText(['SPY', 'AAPL', 'MSFT', 'NVDA'], { timeout: 90_000 })
 })
+
+test('says market data is not set up when the server has no keys', async ({ page, browser }) => {
+  const image = await phoneScreenshot(browser)
+  await page.route('**/api/market-data**', (route) =>
+    route.fulfill({ status: 503, json: { error: { code: 'alpaca_not_configured', message: 'Alpaca market data is not configured.' } } }),
+  )
+  await page.goto('/check')
+  await page.getByTestId('screenshot-file').setInputFiles({ name: 'holdings.png', mimeType: 'image/png', buffer: image })
+  await expect(page.getByText('Market data isn’t set up on this site yet', { exact: false })).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0)
+})
