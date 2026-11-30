@@ -13,6 +13,7 @@ import StatCount from '@/components/v7/StatCount.vue'
 import HomeView from '@/components/v7/previews/SampleHome.vue'
 import ExploreView from '@/components/v7/previews/SampleExplore.vue'
 import { TICKER } from '@/landing/sample.js'
+import { WAITLIST_URL } from '@/config/brand.js'
 import { useCheckStore } from '@/state/check'
 import { startScroll, scrollY, useInView, pageProgress, clamp, reduced } from '@/v7/scroll.js'
 
@@ -138,6 +139,7 @@ function footLink(to) {
       </div>
       <div class="actions">
         <RouterLink to="/signin" class="signin">Sign In</RouterLink>
+        <a :href="WAITLIST_URL" target="_blank" rel="noopener" class="btn waitlist" style="height: 48px">Join the Waitlist</a>
         <RouterLink to="/check" class="btn btn-primary" style="height: 48px">Check Your Fund</RouterLink>
       </div>
       <i class="prog" :style="{ transform: `scaleX(${pageProgress})` }" />
@@ -370,10 +372,12 @@ function footLink(to) {
 
 /* nav */
 .nav { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 50; width: min(var(--site-w), calc(100% - 48px)); height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 29px; border-radius: 999px; background: rgba(33, 31, 41, 0.78); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35); }
-.logo { font-size: 28px; color: var(--cream); width: 290px; }
+.logo { font-size: 28px; color: var(--cream); width: 160px; }
 .links { display: flex; gap: 36px; font-weight: 500; font-size: 15px; color: var(--dim); }
 .links > *:hover { color: var(--white); }
-.actions { display: flex; align-items: center; gap: 12px; width: 290px; justify-content: flex-end; }
+.actions { display: flex; align-items: center; gap: 12px; min-width: 290px; justify-content: flex-end; }
+.waitlist { border: 1.5px solid var(--sun); color: var(--sun); }
+.waitlist:hover { background: rgba(247, 197, 78, 0.12); }
 .signin { font-weight: 600; font-size: 15px; color: var(--white); padding: 0 12px; }
 .prog { position: absolute; left: 32px; right: 32px; bottom: -1px; height: 2px; border-radius: 1px; background: var(--sun); transform-origin: left; opacity: 0.9; }
 .visual { transition: transform 0.08s linear; will-change: transform; }
