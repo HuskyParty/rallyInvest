@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { candidateTickers, holdingsFromText, mergeReads, namedHoldingsFromText, resolveTickers, rowsFromLines, weightsFor } from './screenshot'
+import { bestNameMatch, candidateTickers, holdingsFromText, mergeReads, namedHoldingsFromText, resolveTickers, rowsFromLines, weightsFor } from './screenshot'
 
 describe('holdingsFromText', () => {
   it('reads a ticker, shares and market value from one line', () => {
@@ -185,5 +185,25 @@ Tesla  $412.10`
       { name: 'Vanguard S&P 500 ETF', valueUsd: 6200 },
       { name: 'Vanguard Total Stock Market ETF', valueUsd: 9120.4 },
     ])
+  })
+})
+
+describe('namedHoldingsFromText on messy reads', () => {
+  it('trims stray marks after a name', () => {
+    expect(namedHoldingsFromText('$3,150.00\nvisa  “04%')).toEqual([{ name: 'visa', valueUsd: 3150 }])
+  })
+})
+
+describe('bestNameMatch', () => {
+  const r = (name: string) => ({ name })
+  it('prefers the company itself over a longer name that starts the same way', () => {
+    expect(bestNameMatch('Apple', [r('Apple Hospitality REIT, Inc. Common Stock'), r('Apple Inc. Common Stock')])?.name).toBe('Apple Inc. Common Stock')
+  })
+  it('ignores spacing and punctuation differences', () => {
+    expect(bestNameMatch('JPMorgan Chase', [r('JP Morgan Chase & Co. Common Stock')])?.name).toBe('JP Morgan Chase & Co. Common Stock')
+    expect(bestNameMatch('Coca-Cola', [r('Coca-Cola Company (The) Common Stock')])).toBeTruthy()
+  })
+  it('finds nothing when no result starts with the name', () => {
+    expect(bestNameMatch('Visa', [r('Avis Budget Group')])).toBeUndefined()
   })
 })

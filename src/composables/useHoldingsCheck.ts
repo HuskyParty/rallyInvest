@@ -4,7 +4,7 @@ import { provider } from '@/data'
 import { totalFlagged } from '@/domain/exposure'
 import { type CompanyRow, buildTickerPortfolio, closestTicker, lookThrough, parseTickerInput, resizePortfolio } from '@/domain/portfolio'
 import { readText, type OcrProgress } from '@/data/ocr'
-import { candidateTickers, holdingsFromText, mergeReads, namedHoldingsFromText, resolveTickers, type NamedHolding, type ReadHolding } from '@/domain/screenshot'
+import { bestNameMatch, candidateTickers, holdingsFromText, mergeReads, namedHoldingsFromText, resolveTickers, type NamedHolding, type ReadHolding } from '@/domain/screenshot'
 import type { CategoryId, Portfolio, Security, ValuesTag } from '@/types'
 import { loadPortfolioDetails } from './usePortfolioData'
 
@@ -87,8 +87,6 @@ export interface ScreenshotHolding extends ReadHolding {
   byName?: boolean
 }
 
-const COMPANY_SUFFIX = /^(inc|corp|corporation|co|company|ltd|plc|group|holdings|etf|trust|fund|class|common|\(the\)|$)/i
-
 /** Names searched at most, so a long screenshot of names doesn't fire dozens of lookups. */
 const MAX_NAME_LOOKUPS = 15
 
@@ -122,13 +120,7 @@ const mergeNames = (reads: NamedHolding[][]) => [...new Map(reads.flat().reverse
 async function holdingsByName(named: NamedHolding[]): Promise<ScreenshotHolding[]> {
   const matches = await Promise.all(
     named.map(async (h) => {
-      const wanted = h.name.toLowerCase().replace(/[.,]/g, '')
-      const results = await provider.searchSecurities(h.name).catch(() => [])
-      // "Apple" starts both Apple Inc. and Apple Hospitality REIT: prefer the name that goes
-      // straight on to a company suffix, then the shorter name.
-      const fits = results.filter((r) => r.name.toLowerCase().replace(/[.,]/g, '').startsWith(wanted))
-      const rank = (name: string) => (COMPANY_SUFFIX.test(name.slice(h.name.length).replace(/^[\s.,]+/, '')) ? 0 : 1)
-      const s = fits.sort((a, b) => rank(a.name) - rank(b.name) || a.name.length - b.name.length)[0]
+      const s = bestNameMatch(h.name, await provider.searchSecurities(h.name).catch(() => []))
       return s ? [{ ticker: s.ticker, valueUsd: h.valueUsd, name: s.name, kind: s.kind, byName: true }] : []
     }),
   )

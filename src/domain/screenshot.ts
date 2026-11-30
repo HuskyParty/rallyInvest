@@ -219,7 +219,7 @@ export function namedHoldingsFromText(text: string): NamedHolding[] {
   const found = new Map<string, NamedHolding>()
   const nameOf = (line: string | undefined) => {
     if (!line || furniture(line) || ACCOUNT_FIGURE.test(line) || HOLDINGS.test(line)) return ''
-    const name = line.split(NAME_END)[0].replace(/[\s·,|•-]+$/, '').trim()
+    const name = line.split(NAME_END)[0].replace(/[^A-Za-z0-9).]+$/, '').trim()
     return /^[A-Za-z][A-Za-z0-9&.,'’ -]{2,}$/.test(name) && !NOT_A_NAME.test(name) && !TICKER.test(name) ? name : ''
   }
   for (const item of itemsOf(text)) {
@@ -233,6 +233,31 @@ export function namedHoldingsFromText(text: string): NamedHolding[] {
     })
   }
   return [...found.values()]
+}
+
+const COMPANY_SUFFIX = /^(inc|corp|corporation|co|company|ltd|plc|group|holdings|etf|trust|fund|class|common|the)\b/
+const words = (name: string) => name.toLowerCase().replace(/[^a-z0-9& ]+/g, ' ').replace(/\s+/g, ' ').trim()
+
+/**
+ * The listed security a company name on a screenshot means, from search results: one whose name
+ * starts with it (ignoring punctuation and spacing, so "JPMorgan Chase" finds "JP Morgan Chase &
+ * Co."). "Apple" starts both Apple Inc. and Apple Hospitality REIT, so a name that goes straight
+ * on to a company suffix, or ends, wins; then the shorter name.
+ */
+export function bestNameMatch<T extends { name: string }>(name: string, results: T[]): T | undefined {
+  const wanted = words(name)
+  if (!wanted) return undefined
+  const squash = (s: string) => s.replace(/ /g, '')
+  const rank = (candidate: string) => {
+    const full = words(candidate)
+    if (!squash(full).startsWith(squash(wanted))) return -1
+    const rest = full.startsWith(wanted) ? full.slice(wanted.length).trim() : ''
+    return !rest || COMPANY_SUFFIX.test(rest) ? 0 : 1
+  }
+  return results
+    .map((r) => ({ r, rank: rank(r.name) }))
+    .filter((x) => x.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.r.name.length - b.r.name.length)[0]?.r
 }
 
 /**
