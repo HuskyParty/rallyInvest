@@ -1,5 +1,6 @@
 const DEFAULT_DATA_URL = 'https://data.alpaca.markets'
 const DEFAULT_TRADING_URL = 'https://api.alpaca.markets'
+const PAPER_TRADING_URL = 'https://paper-api.alpaca.markets'
 const DEFAULT_HOLDINGS_URL = 'https://tickerinside.com/api/v1'
 const ASSET_CACHE_TTL_MS = 15 * 60_000
 const HOLDINGS_CACHE_TTL_MS = 6 * 60 * 60_000
@@ -82,13 +83,16 @@ function alpacaConfig(env, now) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(historyStart) || !/^\d{4}-\d{2}-\d{2}$/.test(historyEnd) || historyStart >= historyEnd) {
     throw new MarketDataError(503, 'alpaca_invalid_config', 'Alpaca history dates must use YYYY-MM-DD with start before end.')
   }
+  const credentials = credentialsFrom(env)
+  // Paper-trading key IDs start with PK and are refused by the live trading API, which serves the asset list.
+  const defaultTradingUrl = credentials.key.startsWith('PK') ? PAPER_TRADING_URL : DEFAULT_TRADING_URL
   return {
-    ...credentialsFrom(env),
+    ...credentials,
     feed,
     historyStart,
     historyEnd,
     dataUrl: String(env.ALPACA_DATA_URL || DEFAULT_DATA_URL).replace(/\/+$/, ''),
-    tradingUrl: String(env.ALPACA_TRADING_API_URL || env.ALPACA_API_URL || DEFAULT_TRADING_URL).replace(/\/+$/, ''),
+    tradingUrl: String(env.ALPACA_TRADING_API_URL || env.ALPACA_API_URL || defaultTradingUrl).replace(/\/+$/, ''),
     holdingsUrl: String(env.TICKERINSIDE_BASE_URL || DEFAULT_HOLDINGS_URL).replace(/\/+$/, ''),
   }
 }

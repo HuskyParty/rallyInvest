@@ -84,6 +84,18 @@ describe('Alpaca market data middleware', () => {
     expect(headers['APCA-API-KEY-ID']).toBe('legacy-key')
   })
 
+  it('reads the asset list from the paper trading API with a paper key, unless told otherwise', async () => {
+    const apple = { id: '1', class: 'us_equity', exchange: 'NASDAQ', symbol: 'AAPL', name: 'Apple Inc. Common Stock', status: 'active', tradable: true, fractionable: true }
+    const assetsHost = async (env: Record<string, string>) => {
+      const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response(JSON.stringify([apple]))) as typeof fetch
+      await handleMarketDataRequest(new URL('http://localhost/api/market-data?mode=assets&symbols=AAPL'), env, { fetchImpl })
+      return new URL(vi.mocked(fetchImpl).mock.calls[0][0].toString()).host
+    }
+    expect(await assetsHost({ ALPACA_KEY_ID: 'PKTEST1', ALPACA_SECRET_KEY: 's' })).toBe('paper-api.alpaca.markets')
+    expect(await assetsHost({ ALPACA_KEY_ID: 'AKLIVE1', ALPACA_SECRET_KEY: 's' })).toBe('api.alpaca.markets')
+    expect(await assetsHost({ ALPACA_KEY_ID: 'PKTEST2', ALPACA_SECRET_KEY: 's', ALPACA_TRADING_API_URL: 'https://example.test' })).toBe('example.test')
+  })
+
   it('names the Alpaca settings it can see, without their values, outside production', async () => {
     const url = new URL('http://localhost/api/market-data?symbols=AAPL')
     const env = { ALPACA_KEY: 'hidden-value', ALPACA_TRADING_API_URL: 'https://paper-api.alpaca.markets' }
