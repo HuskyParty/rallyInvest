@@ -178,3 +178,67 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   expect(consoleErrors).toEqual([])
   expect(outside).toEqual([])
 })
+
+test('places Alpaca paper orders only from the order review', async ({ page }) => {
+  // A paper account with three positions. Every order request is recorded.
+  const positions = [
+    { symbol: 'AAPL', qty: 20, marketValue: 4500, price: 225 },
+    { symbol: 'MSFT', qty: 10, marketValue: 5100, price: 510 },
+    { symbol: 'NVDA', qty: 10, marketValue: 1800, price: 180 },
+  ]
+  const posted: { side: string; symbol: string; qty: number }[][] = []
+  await page.route('**/api/alpaca', async (route) => {
+    const request = route.request()
+    if (request.method() === 'POST') {
+      const { orders } = request.postDataJSON()
+      posted.push(orders)
+      await route.fulfill({ json: { results: orders.map((o: { side: string; symbol: string }) => ({ symbol: o.symbol, side: o.side, ok: true, status: 'accepted' })) } })
+      return
+    }
+    await route.fulfill({ json: { configured: true, account: { status: 'ACTIVE', equity: 11400, cash: 0, buyingPower: 0 }, positions, openOrders: posted.flat().length } })
+  })
+
+  // Connect the paper account (Plus), then switch Microsoft off in What-if.
+  await page.goto('/connect?b=alpaca')
+  await expect(page).toHaveURL(/\/upgrade\?next=/)
+  await page.getByRole('button', { name: 'Try Plus' }).click()
+  await page.getByRole('link', { name: 'Continue With Alpaca' }).click()
+  await page.getByRole('button', { name: 'Continue to Alpaca' }).click()
+  await expect(page).toHaveURL(/\/connect\/3/)
+  await page.goto('/whatif')
+  await page.getByRole('switch', { name: /Microsoft/ }).first().click()
+  await page.goto('/trades')
+  await expect(page.locator('#trades-title')).toContainText('proposed trade')
+  const count = await page.locator('table[aria-labelledby="trades-title"] tbody tr').count()
+  expect(count).toBeGreaterThan(1)
+
+  // The list offers a review, not a send. Opening the review sends nothing.
+  await expect(page.getByRole('button', { name: /^Approve/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Review All/ }).click()
+  const review = page.getByRole('dialog', { name: `Review ${count} orders` })
+  await expect(review).toContainText('These are paper orders on the connected Alpaca account.')
+  await expect(review.locator('tbody tr')).toHaveCount(count)
+  await expect(review.locator('tbody tr').first()).toContainText('Sell')
+  await expect(review.locator('tbody tr').first()).toContainText('MSFT')
+  await expect(review.locator('tbody tr').first()).toContainText('10.0000')
+  await expect(review.locator('tbody tr').first()).toContainText('$5,100.00')
+  await expect(review).toContainText('Total sells')
+  await expect(review).toContainText('Total buys')
+  expect(posted).toEqual([])
+
+  // Backing out sends nothing either.
+  await review.getByRole('button', { name: 'Back to the List' }).click()
+  await expect(review).toHaveCount(0)
+  await expect(page.locator('.status')).toContainText('Nothing has been sent')
+  expect(posted).toEqual([])
+
+  // Only "Place N orders" sends them, once, and each row then shows what Alpaca answered.
+  await page.getByRole('button', { name: /^Review All/ }).click()
+  await page.getByRole('button', { name: `Place ${count} orders` }).click()
+  await expect(page.locator('.status')).toContainText('Sent to Alpaca paper account')
+  expect(posted).toHaveLength(1)
+  expect(posted[0]).toHaveLength(count)
+  expect(posted[0][0]).toMatchObject({ side: 'sell', symbol: 'MSFT', qty: 10 })
+  for (const row of await page.locator('table[aria-labelledby="trades-title"] tbody tr').all()) await expect(row.locator('.st')).toHaveText('Placed · waits for market')
+  await expect(page.getByRole('button', { name: /^Review All/ })).toBeDisabled()
+})

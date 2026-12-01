@@ -14,10 +14,12 @@ let listSignature: string | null = null
 
 <script setup lang="ts">
 // F7 Trade approval (paid). The trades that would carry out the what-if on the active portfolio.
-// Nothing is sent until the user approves it. For a list-only broker (and when no broker is
+// Nothing is sent until the user has seen the order review and pressed "Place N orders": that
+// button is the only thing that calls place(). For a list-only broker (and when no broker is
 // connected) the approve actions are replaced by "Copy list" and "Download CSV": a main path,
 // not a fallback. Laid out in the V7 style (docs/STYLE.md).
 import AppShell from '@/components/v7/AppShell.vue'
+import Modal from '@/components/v7/Modal.vue'
 import { usePortfolioData } from '@/composables/usePortfolioData'
 import { brokerById } from '@/config/brokers'
 import { provider } from '@/data'
@@ -118,8 +120,10 @@ async function say(text: string) {
 }
 
 // A different list is a different decision: start again with everything selected and nothing sent.
+const listSignatureOf = () =>
+  ready.value ? rows.value.map((r) => `${r.key}:${r.trade.shares}`).join('|') + `@${demo.portfolio?.id ?? ''}@${demo.portfolio?.brokerId ?? ''}@${demo.resets}` : null
 watch(
-  () => (ready.value ? rows.value.map((r) => `${r.key}:${r.trade.shares}`).join('|') + `@${demo.portfolio?.id ?? ''}@${demo.portfolio?.brokerId ?? ''}@${demo.resets}` : null),
+  listSignatureOf,
   (signature) => {
     if (signature === null || signature === listSignature) return
     listSignature = signature
@@ -133,7 +137,7 @@ watch(
 
 const unsent = computed(() => rows.value.filter((r) => !sent.value.has(r.key)))
 const selectedUnsent = computed(() => unsent.value.filter((r) => selected.value.has(r.key)))
-/** Totals of what "Approve selected" would send, shown when it is only part of what is left. */
+/** Totals of what "Review selected" would cover, shown when it is only part of what is left. */
 const partial = computed(() => (selectedUnsent.value.length && selectedUnsent.value.length < unsent.value.length ? totalsOf(selectedUnsent.value) : null))
 
 function toggle(row: Row) {
@@ -142,9 +146,29 @@ function toggle(row: Row) {
   selected.value = next
 }
 
-/** The only two actions that mark trades as sent. */
-async function approve(list: Row[]) {
+/**
+ * The orders on the review screen, or null when it is closed. Opening it sends nothing.
+ * It holds its own copy of the rows, so what is placed is exactly what was shown.
+ */
+const review = shallowRef<Row[] | null>(null)
+const reviewTotals = computed(() => totalsOf(review.value ?? []))
+function openReview(list: Row[]) {
   if (!list.length || !broker.value || listOnly.value || sending.value) return
+  review.value = [...list]
+}
+function closeReview() {
+  if (!sending.value) review.value = null
+}
+// A list that changes under an open review is a different decision: close it.
+watch(() => listSignatureOf(), () => (review.value = null))
+
+/**
+ * Place the orders on the review screen. This is the only code that sends orders, and it does
+ * nothing unless the review is open, so no order can be placed without passing through it.
+ */
+async function place() {
+  const list = review.value
+  if (!list?.length || !broker.value || listOnly.value || sending.value) return
   if (live.value) {
     sending.value = true
     try {
@@ -169,12 +193,14 @@ async function approve(list: Row[]) {
       void say(error instanceof Error ? error.message : 'The orders could not be sent. Nothing was placed.')
     } finally {
       sending.value = false
+      review.value = null
     }
     return
   }
   sent.value = new Set([...sent.value, ...list.map((r) => r.key)])
   confirmation.value = `Sent to ${broker.value.name} (simulated)`
-  void say(`${plural(list.length, 'trade')} approved. ${unsent.value.length ? `${plural(unsent.value.length, 'trade')} not sent.` : 'Nothing is left to send.'}`)
+  review.value = null
+  void say(`${plural(list.length, 'order')} placed (simulated). ${unsent.value.length ? `${plural(unsent.value.length, 'trade')} not sent.` : 'Nothing is left to send.'}`)
 }
 
 /** How many orders are open at Alpaca, and the two-step "cancel them all" button. */
@@ -269,7 +295,7 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
 </script>
 
 <template>
-  <AppShell active="basket" back-label="Basket · Step 2 of 3" title="Nothing moves until you say so." :body="listOnly ? 'The trades that carry out your basket, as a list to place at your broker.' : 'The trades that carry out your basket. Review them, then approve the ones you want sent.'">
+  <AppShell active="basket" back-label="Basket · Step 2 of 3" title="Nothing moves until you say so." :body="listOnly ? 'The trades that carry out your basket, as a list to place at your broker.' : 'The trades that carry out your basket. Choose the ones you want, review the orders, then place them.'">
     <p v-if="demo.portfolio" class="label crumb">{{ shortName(demo.portfolio) }} · Trades · {{ demo.dataLabel }}</p>
 
     <section v-if="live" class="card-pad orders" aria-label="Open orders at Alpaca">
@@ -311,7 +337,7 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
         <p class="note"><i class="dot" style="background: var(--sun)" />Selling can trigger a tax bill. Check before you place these.</p>
         <p v-if="rows.some((r) => r.trade.side === 'buy')" class="note">
           <i class="dot" style="background: var(--link)" />
-          <span><b>Why are there buys?</b> Selling frees up money, and Rally puts it back into what you keep (or the company you swapped in), so your total stays the same and matches the What-if. Untick the buys to approve only the sells; you’d then hold the proceeds as cash.</span>
+          <span><b>Why are there buys?</b> Selling frees up money, and Rally puts it back into what you keep (or the company you swapped in), so your total stays the same and matches the What-if. Untick the buys to place only the sells; you’d then hold the proceeds as cash.</span>
         </p>
       </div>
 
@@ -320,7 +346,7 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
           <div>
             <h3 id="trades-title">{{ plural(rows.length, 'proposed trade') }}</h3>
             <p class="dim s">
-              <template v-if="broker">{{ broker.name }}{{ live ? ' paper account' : '' }} · {{ listOnly ? 'trade list only: place these yourself' : 'can place the trades you approve' }}</template>
+              <template v-if="broker">{{ broker.name }}{{ live ? ' paper account' : '' }} · {{ listOnly ? 'trade list only: place these yourself' : 'places only the orders you review and confirm' }}</template>
               <template v-else>No account connected: copy or download the list, or <RouterLink to="/connect" class="lnk">connect one</RouterLink>.</template>
             </p>
           </div>
@@ -330,8 +356,8 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
               <button type="button" class="btn btn-secondary btn-sm" @click="download">Download CSV</button>
             </template>
             <template v-else>
-              <button type="button" class="btn btn-secondary btn-sm" :disabled="!selectedUnsent.length || sending" @click="approve(selectedUnsent)">Approve Selected · {{ selectedUnsent.length }}</button>
-              <button type="button" class="btn btn-primary btn-sm" :disabled="!unsent.length || sending" @click="approve(unsent)">{{ sending ? 'Sending…' : 'Approve All' }}</button>
+              <button type="button" class="btn btn-secondary btn-sm" :disabled="!selectedUnsent.length || sending" @click="openReview(selectedUnsent)">Review Selected · {{ selectedUnsent.length }}</button>
+              <button type="button" class="btn btn-primary btn-sm" :disabled="!unsent.length || sending" @click="openReview(unsent)">{{ unsent.length ? `Review All ${plural(unsent.length, 'Order')}` : 'Review All' }}</button>
             </template>
           </div>
         </header>
@@ -339,10 +365,10 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
         <div class="status">
           <span v-if="confirmation && !listOnly" class="tag"><i class="dot" style="background: var(--green)" />{{ confirmation }}</span>
           <p class="dim s" role="status">{{ notice }}</p>
-          <p v-if="!listOnly && !confirmation && !notice" class="label">Nothing has been sent</p>
+          <p v-if="!listOnly && !confirmation && !notice" class="label">Nothing has been sent · you’ll review the orders before anything is placed</p>
           <button v-if="live && sent.size" type="button" class="btn btn-secondary btn-sm" :disabled="refreshing" @click="refreshAccount">{{ refreshing ? 'Updating…' : 'Update From Alpaca' }}</button>
         </div>
-        <p v-if="partial && !listOnly" class="note"><i class="dot" style="background: var(--sun)" />Selected: sells {{ usdCents(partial.sellUsd) }} · buys {{ usdCents(partial.buyUsd) }}. Approving part of the list leaves sells and buys unequal.</p>
+        <p v-if="partial && !listOnly" class="note"><i class="dot" style="background: var(--sun)" />Selected: sells {{ usdCents(partial.sellUsd) }} · buys {{ usdCents(partial.buyUsd) }}. Placing part of the list leaves sells and buys unequal.</p>
 
         <table aria-labelledby="trades-title">
           <thead>
@@ -389,6 +415,41 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
       </div>
     </template>
   </AppShell>
+
+  <!-- Order review: the one place orders are placed from. -->
+  <Modal v-if="review && broker" :title="`Review ${plural(review.length, 'order')}`" :width="680" @close="closeReview">
+    <p class="rv-note" :class="{ paper: live }">
+      <i class="dot" :style="{ background: live ? 'var(--sun)' : 'var(--link)' }" />
+      <span v-if="live"><b>These are paper orders on the connected Alpaca account.</b> No real money moves. Nothing has been sent yet: nothing is placed until you press “Place {{ plural(review.length, 'order') }}”.</span>
+      <span v-else><b>This is a demo {{ broker.name }} account, so these orders are simulated.</b> Nothing is sent to a broker. Nothing is marked as placed until you press “Place {{ plural(review.length, 'order') }}”.</span>
+    </p>
+    <div class="rv-list">
+      <table aria-label="Orders to place">
+        <thead>
+          <tr><th scope="col">Side</th><th scope="col">Ticker</th><th scope="col" class="num">Shares</th><th scope="col" class="num">Estimated</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in review" :key="row.key">
+            <td><span class="side" :class="row.trade.side">{{ row.trade.side === 'sell' ? 'Sell' : 'Buy' }}</span></td>
+            <th scope="row" class="co"><span class="mono tkc">{{ row.trade.ticker }}</span><span class="nm" :title="nameOf(row.trade.ticker)">{{ nameOf(row.trade.ticker) }}</span></th>
+            <td class="num mono">{{ row.trade.shares.toFixed(4) }}</td>
+            <td class="num mono">{{ usdCents(row.trade.estUsd) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <dl class="rv-totals">
+      <div><dt>Total sells</dt><dd class="mono">{{ usdCents(reviewTotals.sellUsd) }}</dd></div>
+      <div><dt>Total buys</dt><dd class="mono">{{ usdCents(reviewTotals.buyUsd) }}</dd></div>
+    </dl>
+    <p class="caption">
+      <template v-if="live">Market orders. Outside market hours they wait for the next open. </template>Dollar amounts are estimates at current prices. Selling can trigger a tax bill.
+    </p>
+    <div class="rv-actions">
+      <button type="button" class="btn btn-secondary" :disabled="sending" @click="closeReview">Back to the List</button>
+      <button type="button" class="btn btn-primary" :disabled="sending" @click="place">{{ sending ? 'Placing…' : `Place ${plural(review.length, 'order')}` }}</button>
+    </div>
+  </Modal>
 </template>
 
 <style scoped>
@@ -433,5 +494,16 @@ tr.sent td, tr.sent th { opacity: 0.55; }
 .err b { font-size: 20px; color: var(--white); }
 .sk { border-radius: 20px; background: linear-gradient(90deg, #2a2832, #34313d, #2a2832); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
+.rv-note { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--dim); padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); }
+.rv-note .dot { margin-top: 7px; flex: none; }
+.rv-note b { color: var(--white); font-weight: 600; }
+.rv-list { max-height: 340px; overflow-y: auto; margin-right: -8px; padding-right: 8px; }
+.rv-list thead th { position: sticky; top: 0; background: #26242e; }
+.rv-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rv-totals > div { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.rv-totals dt { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+.rv-totals dd { margin: 0; font-size: 20px; color: var(--white); }
+.rv-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.rv-actions .btn:disabled { opacity: 0.4; pointer-events: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
