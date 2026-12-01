@@ -71,6 +71,41 @@ describe('Alpaca market data middleware', () => {
     expect(JSON.stringify(result)).not.toContain('secret')
   })
 
+  it('accepts the key names the paper-trading setup used first', async () => {
+    const apple = { id: '1', class: 'us_equity', exchange: 'NASDAQ', symbol: 'AAPL', name: 'Apple Inc. Common Stock', status: 'active', tradable: true, fractionable: true }
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify([apple]))) as typeof fetch
+    const result = await handleMarketDataRequest(
+      new URL('http://localhost/api/market-data?mode=assets&symbols=AAPL'),
+      { ALPACA_KEY_ID: 'legacy-key', ALPACA_SECRET_KEY: 'legacy-secret' },
+      { fetchImpl },
+    )
+    expect(result.status).toBe(200)
+    const headers = vi.mocked(fetchImpl).mock.calls[0][1]?.headers as Record<string, string>
+    expect(headers['APCA-API-KEY-ID']).toBe('legacy-key')
+  })
+
+  it('reads the asset list from the paper trading API with a paper key, unless told otherwise', async () => {
+    const apple = { id: '1', class: 'us_equity', exchange: 'NASDAQ', symbol: 'AAPL', name: 'Apple Inc. Common Stock', status: 'active', tradable: true, fractionable: true }
+    const assetsHost = async (env: Record<string, string>) => {
+      const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response(JSON.stringify([apple]))) as typeof fetch
+      await handleMarketDataRequest(new URL('http://localhost/api/market-data?mode=assets&symbols=AAPL'), env, { fetchImpl })
+      return new URL(vi.mocked(fetchImpl).mock.calls[0][0].toString()).host
+    }
+    expect(await assetsHost({ ALPACA_KEY_ID: 'PKTEST1', ALPACA_SECRET_KEY: 's' })).toBe('paper-api.alpaca.markets')
+    expect(await assetsHost({ ALPACA_KEY_ID: 'AKLIVE1', ALPACA_SECRET_KEY: 's' })).toBe('api.alpaca.markets')
+    expect(await assetsHost({ ALPACA_KEY_ID: 'PKTEST2', ALPACA_SECRET_KEY: 's', ALPACA_TRADING_API_URL: 'https://example.test' })).toBe('example.test')
+  })
+
+  it('names the Alpaca settings it can see, without their values, outside production', async () => {
+    const url = new URL('http://localhost/api/market-data?symbols=AAPL')
+    const env = { ALPACA_KEY: 'hidden-value', ALPACA_TRADING_API_URL: 'https://paper-api.alpaca.markets' }
+    const message = (body: unknown) => (body as { error: { message: string } }).error.message
+    const preview = message((await handleMarketDataRequest(url, { ...env, VERCEL_ENV: 'preview' })).body)
+    expect(preview).toContain('Settings found: ALPACA_KEY, ALPACA_TRADING_API_URL.')
+    expect(preview).not.toContain('hidden-value')
+    expect(message((await handleMarketDataRequest(url, { ...env, VERCEL_ENV: 'production' })).body)).not.toContain('ALPACA_KEY')
+  })
+
   it('returns an actionable no-store error when server credentials are absent', async () => {
     const result = await handleMarketDataRequest(new URL('http://localhost/api/market-data?symbols=AAPL'), {})
     expect(result.status).toBe(503)
@@ -176,6 +211,19 @@ describe('AlpacaMarketDataClient', () => {
     expect(aapl.get('AAPL')?.price).toBe(111)
     expect(msft.get('MSFT')?.price).toBe(222)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for profiles again after a failed request, and keeps them once loaded', async () => {
+    const profiles = [{ ticker: 'AAPL', name: 'Apple', sector: 'Technology' }]
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'alpaca_not_configured' }), { status: 503 }))
+      .mockImplementation(async () => new Response(JSON.stringify({ profiles }))) as typeof fetch
+    const client = new AlpacaMarketDataClient({ endpoint: 'http://localhost/api/market-data', fetchImpl })
+    await expect(client.getSecurityProfiles()).rejects.toThrow()
+    expect(await client.getSecurityProfiles()).toEqual(profiles)
+    expect(await client.getSecurityProfiles()).toEqual(profiles)
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 })
 

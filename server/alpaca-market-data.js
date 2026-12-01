@@ -1,5 +1,6 @@
 const DEFAULT_DATA_URL = 'https://data.alpaca.markets'
 const DEFAULT_TRADING_URL = 'https://api.alpaca.markets'
+const PAPER_TRADING_URL = 'https://paper-api.alpaca.markets'
 const DEFAULT_HOLDINGS_URL = 'https://tickerinside.com/api/v1'
 const ASSET_CACHE_TTL_MS = 15 * 60_000
 const HOLDINGS_CACHE_TTL_MS = 6 * 60 * 60_000
@@ -51,14 +52,22 @@ function defaultHistoryEnd(now) {
   return isoDate(date)
 }
 
+/** Outside production, name (never show) the Alpaca-looking settings the server can see, so a misnamed key is easy to spot. */
+function settingsHint(env) {
+  if (env.VERCEL_ENV === 'production') return ''
+  const names = Object.keys(env).filter((name) => /ALPACA|APCA/i.test(name)).sort()
+  return names.length ? ` Settings found: ${names.join(', ')}.` : ' No Alpaca settings were found in this environment.'
+}
+
 function credentialsFrom(env) {
-  const key = env.ALPACA_API_KEY_ID || env.APCA_API_KEY_ID
-  const secret = env.ALPACA_API_SECRET_KEY || env.APCA_API_SECRET_KEY
+  // ALPACA_KEY_ID / ALPACA_SECRET_KEY are the names the paper-trading setup used first; accept them here too.
+  const key = (env.ALPACA_API_KEY_ID || env.APCA_API_KEY_ID || env.ALPACA_KEY_ID)?.trim()
+  const secret = (env.ALPACA_API_SECRET_KEY || env.APCA_API_SECRET_KEY || env.ALPACA_SECRET_KEY)?.trim()
   if (!key || !secret) {
     throw new MarketDataError(
       503,
       'alpaca_not_configured',
-      'Alpaca market data is not configured. Add the Alpaca API key and secret to the server environment.',
+      `Alpaca market data is not configured. Add the Alpaca API key and secret to the server environment.${settingsHint(env)}`,
     )
   }
   return { key, secret }
@@ -74,13 +83,16 @@ function alpacaConfig(env, now) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(historyStart) || !/^\d{4}-\d{2}-\d{2}$/.test(historyEnd) || historyStart >= historyEnd) {
     throw new MarketDataError(503, 'alpaca_invalid_config', 'Alpaca history dates must use YYYY-MM-DD with start before end.')
   }
+  const credentials = credentialsFrom(env)
+  // Paper-trading key IDs start with PK and are refused by the live trading API, which serves the asset list.
+  const defaultTradingUrl = credentials.key.startsWith('PK') ? PAPER_TRADING_URL : DEFAULT_TRADING_URL
   return {
-    ...credentialsFrom(env),
+    ...credentials,
     feed,
     historyStart,
     historyEnd,
     dataUrl: String(env.ALPACA_DATA_URL || DEFAULT_DATA_URL).replace(/\/+$/, ''),
-    tradingUrl: String(env.ALPACA_TRADING_API_URL || env.ALPACA_API_URL || DEFAULT_TRADING_URL).replace(/\/+$/, ''),
+    tradingUrl: String(env.ALPACA_TRADING_API_URL || env.ALPACA_API_URL || defaultTradingUrl).replace(/\/+$/, ''),
     holdingsUrl: String(env.TICKERINSIDE_BASE_URL || DEFAULT_HOLDINGS_URL).replace(/\/+$/, ''),
   }
 }

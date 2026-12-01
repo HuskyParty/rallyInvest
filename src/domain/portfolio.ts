@@ -91,15 +91,22 @@ export function closestTicker(unknown: string, known: string[]): string | null {
 
 const sharesOf = (valueUsd: number, price: number) => (price > 0 ? valueUsd / price : 0)
 
-/** Several tickers with no amounts: equal weights. Funds stay in the list as one holding each. */
-export function buildTickerPortfolio(securities: Security[], totalUsd: number): Portfolio {
-  const weight = securities.length ? 1 / securities.length : 0
+/**
+ * Several tickers: equal weights, or the given weights (ticker -> share, read from a screenshot).
+ * Funds stay in the list as one holding each.
+ */
+export function buildTickerPortfolio(securities: Security[], totalUsd: number, weights?: Record<string, number>): Portfolio {
+  const equal = securities.length ? 1 / securities.length : 0
+  const weightOf = (s: Security) => weights?.[s.ticker] ?? equal
   return {
     id: securities.map((s) => s.ticker).join('+'),
     name: securities.map((s) => s.ticker).join(', '),
     totalUsd,
     origin: 'tickers',
-    holdings: securities.map((s) => ({ ticker: s.ticker, kind: s.kind, weight, valueUsd: totalUsd * weight, shares: sharesOf(totalUsd * weight, s.price) })),
+    holdings: securities.map((s) => {
+      const weight = weightOf(s)
+      return { ticker: s.ticker, kind: s.kind, weight, valueUsd: totalUsd * weight, shares: sharesOf(totalUsd * weight, s.price) }
+    }),
   }
 }
 

@@ -1,7 +1,7 @@
 import { lookThrough } from '@/domain/portfolio'
 import type { Portfolio } from '@/types'
 import { describe, expect, it } from 'vitest'
-import { countConflicts, inspect, portfolioFromInput, summarize, tickersFromScreenshot } from './useHoldingsCheck'
+import { countConflicts, inspect, portfolioFromInput, summarize } from './useHoldingsCheck'
 import { loadPortfolioDetails } from './usePortfolioData'
 
 const FEATURED = ['defense', 'fossil_fuels', 'private_prisons', 'tobacco', 'alcohol', 'gambling', 'animal_testing']
@@ -26,6 +26,18 @@ describe('portfolioFromInput (PRD F1)', () => {
     expect(portfolio.origin).toBe('tickers')
     expect(portfolio.holdings.map((h) => h.ticker)).toEqual(['VOO', 'SPY', 'NVDA'])
     for (const h of portfolio.holdings) expect(h.weight).toBeCloseTo(1 / 3, 12)
+  })
+
+  it('uses weights read from a screenshot when they cover every ticker', async () => {
+    const result = await portfolioFromInput('VOO, NVDA', 1_000, { VOO: 0.75, NVDA: 0.25 })
+    if ('problem' in result) throw new Error('unexpected problem')
+    expect(result.portfolio.holdings.map((h) => [h.ticker, h.valueUsd])).toEqual([['VOO', 750], ['NVDA', 250]])
+  })
+
+  it('ignores weights that no longer match the tickers', async () => {
+    const result = await portfolioFromInput('VOO, NVDA', 1_000, { VOO: 1 })
+    if ('problem' in result) throw new Error('unexpected problem')
+    for (const h of result.portfolio.holdings) expect(h.weight).toBeCloseTo(0.5, 12)
   })
 
   it('expands those funds into companies with weights combined across sources', async () => {
@@ -101,13 +113,5 @@ describe('inspect and countConflicts', () => {
     expect(countConflicts(inspection, FEATURED).count).toBe(21)
     expect(countConflicts(inspection, ['fossil_fuels']).count).toBe(6)
     expect(countConflicts(inspection, FEATURED)).toEqual(await summarize(inspection.portfolio, FEATURED))
-  })
-})
-
-describe('tickersFromScreenshot (v1 stub)', () => {
-  it('returns the sample portfolio as text the user can correct', async () => {
-    const text = await tickersFromScreenshot(new Blob(['anything']))
-    expect(text.split(', ')).toHaveLength(12)
-    expect((await built(text)).holdings).toHaveLength(12)
   })
 })

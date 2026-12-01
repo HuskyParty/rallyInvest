@@ -1,5 +1,5 @@
 // The only way the application reads market data.
-import type { Alert, BacktestResult, Category, CategoryId, Exclusions, Holding, Portfolio, Security, ValuesTag } from '@/types'
+import type { Alert, BacktestResult, Category, CategoryId, Exclusions, Portfolio, Security, ValuesTag } from '@/types'
 
 /** Production market-data contract implemented by AlpacaProvider. */
 export interface DataProvider {
@@ -15,6 +15,5 @@ export interface DataProvider {
   getAlternatives(ticker: string, excluded: CategoryId[]): Promise<Security[]>
   getBacktest(portfolio: Portfolio, exclusions: Exclusions): Promise<BacktestResult>
   getAlerts(): Promise<Alert[]>
-  parseScreenshot(image: Blob): Promise<Holding[]>
   getCategories(): Promise<Category[]>
 }

@@ -15,7 +15,6 @@ import type {
   CategoryId,
   Exclusions,
   FundConstituents,
-  Holding,
   Portfolio,
   Security,
   ValuesTag,
@@ -161,10 +160,6 @@ export class AlpacaProvider implements DataProvider {
   /** Sample updates on held companies (src/data/lines.ts) until live monitoring exists. */
   async getAlerts(): Promise<Alert[]> {
     return SAMPLE_ALERTS
-  }
-
-  async parseScreenshot(_image: Blob): Promise<Holding[]> {
-    return (await this.getSamplePortfolio('sample')).holdings
   }
 
   /** The nine lines from the investor survey. */
