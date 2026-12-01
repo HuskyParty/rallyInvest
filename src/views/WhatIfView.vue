@@ -4,6 +4,7 @@
 // Excluded weight is spread across what remains, or swapped into an alternative.
 import { computed, ref, shallowRef, watch } from 'vue'
 import AppShell from '@/components/v7/AppShell.vue'
+import CostOfValues from '@/components/v7/CostOfValues.vue'
 import Toggle from '@/components/v7/Toggle.vue'
 import Modal from '@/components/v7/Modal.vue'
 import { usePortfolioData } from '@/composables/usePortfolioData'
@@ -214,6 +215,9 @@ const optList = computed(() => (Array.isArray(options.value) ? options.value : [
           </template>
           <template v-else><div class="sk" style="height: 96px; width: 60%" /><div class="sk" style="height: 60px" /></template>
         </section>
+
+        <!-- Performance and risk over 1, 3 and 5 years -->
+        <CostOfValues v-if="!failed && bt" :backtest="bt" :has-exclusions="hasExclusions" :pending="whatIf.pending.value" />
 
         <!-- Growth chart -->
         <section v-if="!failed" class="card-pad block">

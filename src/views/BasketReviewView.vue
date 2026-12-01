@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import CostOfValues from '@/components/v7/CostOfValues.vue'
 import FlowShell from '@/components/v7/FlowShell.vue'
 import Row from '@/components/v7/Row.vue'
 import { usePortfolioData } from '@/composables/usePortfolioData'
@@ -39,6 +40,7 @@ const bt = computed(() => whatIf.backtest.value)
         <Row title="Your basket, a year" :sub="bt ? `S&P 500 ${bt.annualizedPct.benchmark.toFixed(2)}%` : 'Back-test running…'" :right="bt ? `${bt.annualizedPct.filtered.toFixed(2)}%` : '…'" />
         <Row v-if="bt" title="Against your fund as it is" :right="`${signed(whatIf.points.value)} pts`" />
       </div>
+      <CostOfValues v-if="bt" :backtest="bt" :has-exclusions="excluded.length > 0" :pending="whatIf.pending.value" compact />
       <div class="section-head"><h3>How it’s carried out</h3></div>
       <div class="list">
         <Row title="Sells" :sub="`What you drop, from your ${whole(r.totalUsd.value)}`" icon="check" />

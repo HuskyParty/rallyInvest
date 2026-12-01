@@ -157,6 +157,19 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   await expect(page.getByRole('switch', { name: /Microsoft/ }).first()).toHaveAttribute('aria-checked', 'true')
   await expect(page.locator('.points')).not.toHaveText('0.00')
 
+  // The cost of your values: return, volatility and worst drop side by side, one plain sentence
+  // in whichever direction the number went, and the disclosure. The test history is two years
+  // long, so only the 1-year window is filled in.
+  const cost = page.getByRole('region', { name: 'The cost of your values' })
+  await expect(cost.locator('tbody tr')).toHaveCount(4)
+  await expect(cost.locator('tbody tr').nth(0)).toContainText('As it is')
+  await expect(cost.locator('tbody tr').nth(1)).toContainText('With your exclusions')
+  await expect(cost.locator('tbody tr').nth(2)).toContainText('S&P 500')
+  await expect(cost.locator('tbody tr').nth(2)).toContainText('10.0%') // SPY: 110 to 121 over the year
+  await expect(cost.locator('tbody tr').nth(2)).toContainText('Not enough history')
+  await expect(cost.locator('.say')).toHaveText(/^Over the past year, dropping these companies would have (cost|added) about \d+\.\d points a year\.$/)
+  await expect(cost).toContainText('Past results don’t predict future returns.')
+
   // Basket: review, then the trades behind the Plus gate, handed over as a list.
   await page.locator('.nav-pill').getByRole('link', { name: 'Basket' }).click()
   await expect(page.locator('.list').first()).toContainText('MSFT')
