@@ -80,6 +80,29 @@ export function periodStats(result: BacktestResult, years: number): PeriodStats 
   return { years, from: window[0], to: window[window.length - 1], stats, differencePts: stats.filtered.annualizedPct - stats.original.annualizedPct }
 }
 
+/**
+ * The last `years` of a back-test as a back-test of its own: every series rebased to start at
+ * `startUsd` on the window's first day, with its yearly returns over that window. Null when the
+ * history does not reach back that far.
+ */
+export function lastYears(result: BacktestResult, years: number, startUsd: number): BacktestResult | null {
+  const period = periodStats(result, years)
+  if (!period) return null
+  const start = result.dates.indexOf(period.from)
+  const rebase = (series: number[]) => series.slice(start).map((v) => (series[start] > 0 ? (v / series[start]) * startUsd : startUsd))
+  return {
+    dates: result.dates.slice(start),
+    original: rebase(result.original),
+    filtered: rebase(result.filtered),
+    benchmark: rebase(result.benchmark),
+    annualizedPct: {
+      original: period.stats.original.annualizedPct,
+      filtered: period.stats.filtered.annualizedPct,
+      benchmark: period.stats.benchmark.annualizedPct,
+    },
+  }
+}
+
 /** The 1, 3 and 5 year windows; null where the history is too short. */
 export const allPeriods = (result: BacktestResult): (PeriodStats | null)[] => PERIOD_YEARS.map((years) => periodStats(result, years))
 

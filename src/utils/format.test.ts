@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agoFromMinutes, headlinePct, listNames, pct, plural, signed, usd, usdCents } from './format'
+import { agoFromMinutes, headlinePct, listNames, pct, plural, shortName, signed, usd, usdCents } from './format'
 
 describe('format', () => {
   it('writes dollars', () => {
@@ -44,5 +44,16 @@ describe('format', () => {
     expect(agoFromMinutes(180)).toBe('3 hours ago')
     expect(agoFromMinutes(60 * 24)).toBe('1 day ago')
     expect(agoFromMinutes(60 * 24 * 14)).toBe('14 days ago')
+  })
+
+  it('writes company names the way people say them', () => {
+    expect(shortName('Palantir Technologies')).toBe('Palantir')
+    expect(shortName('Micron Technology')).toBe('Micron')
+    expect(shortName('Apple Inc.')).toBe('Apple')
+    expect(shortName('Alphabet Inc. Class A')).toBe('Alphabet')
+    expect(shortName('Eli Lilly and Co')).toBe('Eli Lilly')
+    expect(shortName('UnitedHealth Group')).toBe('UnitedHealth')
+    expect(shortName('Broadcom')).toBe('Broadcom')
+    expect(shortName('Technology')).toBe('Technology')
   })
 })

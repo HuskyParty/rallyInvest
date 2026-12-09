@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { House, SlidersHorizontal, ShoppingBasket, ReceiptText, Flag, Search } from '@lucide/vue'
+import { House, SlidersVertical, ShoppingBasket, ReceiptText, Flag, Search } from '@lucide/vue'
 import { computed, onMounted } from 'vue'
 import { useAlertsStore } from '@/state/alerts'
 import { useDemoStore } from '@/state/demo'
@@ -12,7 +12,7 @@ onMounted(() => void alerts.load().catch(() => {}))
 
 const tabs = computed(() => [
   { id: 'home', label: 'Home', to: '/home', icon: House },
-  { id: 'whatif', label: 'What-if', to: '/whatif', icon: SlidersHorizontal },
+  { id: 'whatif', label: 'What-if', to: '/whatif', icon: SlidersVertical },
   { id: 'basket', label: 'Basket', to: '/basket', icon: ShoppingBasket },
   { id: 'receipts', label: 'Receipts', to: '/receipts', icon: ReceiptText, badge: alerts.unreadCount },
   { id: 'lines', label: 'Lines', to: '/lines', icon: Flag },

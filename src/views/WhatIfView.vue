@@ -12,10 +12,11 @@ import { useWhatIf } from '@/composables/useWhatIf'
 import { share, useLinesResult, whole } from '@/composables/useLinesResult'
 import { TAGS_STATUS } from '@/data/lines'
 import { START_USD } from '@/domain/backtest'
+import { lastYears } from '@/domain/performance'
 import { categoriesByTicker } from '@/domain/exposure'
 import { useCatalogStore } from '@/state/catalog'
 import { useDemoStore } from '@/state/demo'
-import { plural } from '@/utils/format'
+import { plural, shortName } from '@/utils/format'
 import { useTween } from '@/v7/tween.js'
 
 const demo = useDemoStore()
@@ -26,6 +27,9 @@ const r = useLinesResult(data)
 
 const loaded = computed(() => data.status.value === 'ready')
 const bt = computed(() => whatIf.backtest.value)
+/** The answer and the chart cover the past 3 years (the whole history if it is shorter), starting at $10,000. */
+const YEARS = 3
+const view = computed(() => (bt.value ? (lastYears(bt.value, YEARS, START_USD) ?? bt.value) : null))
 const failed = computed(() => loaded.value && whatIf.status.value === 'error')
 const hasExclusions = computed(() => whatIf.excluded.value.size > 0)
 const isFund = computed(() => data.portfolio.value?.origin === 'fund')
@@ -38,6 +42,9 @@ function andList(names: string[], max = 3): string {
   if (names.length <= max) return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
   return `${names.slice(0, max - 1).join(', ')} and ${names.length - max + 1} more`
 }
+
+/** "Palantir", not "Palantir Technologies". */
+const nameOf = (ticker: string) => shortName(data.nameOf(ticker))
 
 /** A share of the fund, never "0.0%" for something that is there. */
 const pctOf = (n: number) => (n > 0 && n < 0.0005 ? '<0.1%' : share(n))
@@ -57,22 +64,31 @@ const lineRows = computed(() =>
 )
 const linesOff = computed(() => lineRows.value.filter((l) => l.on).length)
 
-// Companies: the biggest ones on your lines, plus anything you've switched off.
+// Companies: what you left out by hand (or just switched), topped up to three with the biggest on your lines.
 const SHOW = 3
-const showAll = ref(false)
+/** Rows switched here stay put, so a row never jumps away from under the pointer. */
+const touched = ref(new Set<string>())
+function toggleCompany(ticker: string) {
+  touched.value = new Set(touched.value).add(ticker)
+  demo.toggleExcludedTicker(ticker)
+}
 const linesOf = computed(() => categoriesByTicker(data.tags.value, data.selectedIds.value))
 const viaLine = (ticker: string) => (linesOf.value.get(ticker) ?? []).filter((c) => demo.exclusions.categories.includes(c))
 const candidates = computed(() =>
-  data.rows.value.filter((row) => linesOf.value.has(row.ticker) || demo.exclusions.tickers.includes(row.ticker)).sort((a, b) => b.weight - a.weight),
+  data.rows.value
+    .filter((row) => linesOf.value.has(row.ticker) || demo.exclusions.tickers.includes(row.ticker) || touched.value.has(row.ticker))
+    .sort((a, b) => b.weight - a.weight),
 )
 const companyRows = computed(() => {
-  const list = showAll.value ? candidates.value : candidates.value.filter((row, i) => i < SHOW || demo.exclusions.tickers.includes(row.ticker))
-  return list.map((row) => {
+  const pinned = (ticker: string) => demo.exclusions.tickers.includes(ticker) || touched.value.has(ticker)
+  const kept = candidates.value.filter((row) => pinned(row.ticker))
+  const fill = candidates.value.filter((row) => !pinned(row.ticker)).slice(0, Math.max(0, SHOW - kept.length))
+  return [...kept, ...fill].sort((a, b) => b.weight - a.weight).map((row) => {
     const lines = linesOf.value.get(row.ticker) ?? []
     const via = viaLine(row.ticker)
     return {
       ticker: row.ticker,
-      name: data.nameOf(row.ticker),
+      name: nameOf(row.ticker),
       color: lines[0] ? catalog.color(lines[0]) : 'var(--mute)',
       sub: via.length ? `Left out with ${andList(via.map(catalog.label))}` : `${lines.length ? catalog.label(lines[0]) : 'Not on your lines'} · ${pctOf(row.weight)} of ${fundLabel.value}`,
       on: whatIf.excluded.value.has(row.ticker),
@@ -90,35 +106,35 @@ const leftOutParts = computed(() => [
   ...excludedRows.value
     .filter((row) => !viaLine(row.ticker).length)
     .sort((a, b) => b.weight - a.weight)
-    .map((row) => data.nameOf(row.ticker)),
+    .map((row) => nameOf(row.ticker)),
 ])
 const leftOutWords = computed(() => andList(leftOutParts.value))
-const withoutShort = computed(() => (excludedRows.value.length === 1 ? `Without ${data.nameOf(excludedRows.value[0].ticker)}` : `Without these ${excludedRows.value.length}`))
+const withoutShort = computed(() => (excludedRows.value.length === 1 ? `Without ${nameOf(excludedRows.value[0].ticker)}` : `Without these ${excludedRows.value.length}`))
 
 // The answer
-const points = computed(() => whatIf.points.value)
+const points = computed(() => (view.value ? view.value.annualizedPct.filtered - view.value.annualizedPct.original : 0))
 const shown = useTween(points)
 const flat = computed(() => Math.abs(points.value) < 0.005)
 const sentence = computed(() => {
   if (flat.value) return `a year. Leaving out ${leftOutWords.value} would have made almost no difference.`
-  return `a year. That’s what leaving out ${leftOutWords.value} would have ${points.value < 0 ? 'cost' : 'added'}.`
+  return `a year. That’s what leaving out ${leftOutWords.value} would have ${points.value < 0 ? 'cost you' : 'added'}.`
 })
 const end = (s: number[] | undefined) => s?.at(-1) ?? START_USD
 const years = computed(() => {
-  const d = bt.value?.dates
+  const d = view.value?.dates
   if (!d || d.length < 2) return 0
   return Math.max(1, Math.round((Date.parse(d[d.length - 1]) - Date.parse(d[0])) / (365.25 * 864e5)))
 })
 const dollarLine = computed(() => {
-  if (!bt.value) return ''
-  const gap = end(bt.value.filtered) - end(bt.value.original)
+  if (!view.value) return ''
+  const gap = end(view.value.filtered) - end(view.value.original)
   const after = `after ${plural(years.value, 'year')}`
   if (Math.abs(gap) < 1) return `On ${whole(START_USD)} in ${fundLabel.value}, you’d have about the same ${after}.`
   return `On ${whole(START_USD)} in ${fundLabel.value}, you’d have ${whole(Math.abs(gap))} ${gap < 0 ? 'less' : 'more'} ${after}.`
 })
 const month = (s: string) => new Date(s).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const eyebrow = computed(() => {
-  const d = bt.value?.dates
+  const d = view.value?.dates
   if (!d?.length) return 'Running the back-test…'
   return `Past ${plural(years.value, 'year')} · ${month(d[0])} to ${month(d[d.length - 1])}`
 })
@@ -127,10 +143,10 @@ const eyebrow = computed(() => {
 const W = 736
 const H = 236
 const PLOT = { l: 52, r: 618, t: 10, b: 198.57 }
-const N = computed(() => bt.value?.dates.length ?? 0)
+const N = computed(() => view.value?.dates.length ?? 0)
 const range = computed(() => {
-  if (!bt.value) return { lo: 0, hi: 1, ticks: [] as number[] }
-  const all = [...bt.value.original, ...(hasExclusions.value ? bt.value.filtered : [])]
+  if (!view.value) return { lo: 0, hi: 1, ticks: [] as number[] }
+  const all = [...view.value.original, ...(hasExclusions.value ? view.value.filtered : [])]
   const min = Math.min(...all)
   const max = Math.max(...all)
   // The smallest round step that draws the range in four gaps or fewer.
@@ -143,16 +159,16 @@ const range = computed(() => {
 })
 const x = (i: number) => PLOT.l + (N.value > 1 ? i / (N.value - 1) : 0) * (PLOT.r - PLOT.l)
 const y = (v: number) => PLOT.t + (1 - (v - range.value.lo) / (range.value.hi - range.value.lo)) * (PLOT.b - PLOT.t)
-/** Daily closes, thinned to about 150 points (always keeping the last) so the line reads at this size. */
-const path = (s: number[]) => {
-  const every = Math.max(1, Math.ceil(s.length / 150))
-  const keep = s.map((v, i) => [i, v] as const).filter(([i]) => i % every === 0 || i === s.length - 1)
-  return keep.map(([i, v], k) => `${k ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')
-}
+/** The first day, the last close of each month, and the last day: a calm line at this size. */
+const monthEnds = computed(() => {
+  const d = view.value?.dates ?? []
+  return d.map((_, i) => i).filter((i) => i === 0 || i === d.length - 1 || d[i].slice(0, 7) !== d[i + 1].slice(0, 7))
+})
+const path = (s: number[]) => monthEnds.value.map((i, k) => `${k ? 'L' : 'M'}${x(i).toFixed(1)},${y(s[i]).toFixed(1)}`).join('')
 const tickLabel = (t: number) => `$${(t / 1000).toFixed(t % 1000 ? 1 : 0)}K`
 /** The first date, each anniversary of it, and the last date (dropping an anniversary that would crowd it). */
 const dateTicks = computed(() => {
-  const d = bt.value?.dates ?? []
+  const d = view.value?.dates ?? []
   if (d.length < 2) return []
   const first = new Date(d[0])
   const out = [{ i: 0, label: month(d[0]) }]
@@ -166,9 +182,9 @@ const dateTicks = computed(() => {
   return out
 })
 const series = computed(() => {
-  if (!bt.value) return []
-  const out = [{ key: 'original', name: isFund.value ? r.fund.value : 'As it is', values: bt.value.original }]
-  if (hasExclusions.value) out.push({ key: 'filtered', name: withoutShort.value, values: bt.value.filtered })
+  if (!view.value) return []
+  const out = [{ key: 'original', name: isFund.value ? r.fund.value : 'As it is', values: view.value.original }]
+  if (hasExclusions.value) out.push({ key: 'filtered', name: withoutShort.value, values: view.value.filtered })
   return out
 })
 /** End labels sit beside each line's last point, nudged apart when they would overlap. */
@@ -185,15 +201,15 @@ const endLabels = computed(() => {
   return labels
 })
 const chartSummary = computed(() =>
-  bt.value
-    ? `Growth of ${whole(START_USD)}. ${fundLabel.value} as it is: ${whole(end(bt.value.original))}.` +
-      (hasExclusions.value ? ` Without ${leftOutWords.value}: ${whole(end(bt.value.filtered))}.` : '')
+  view.value
+    ? `Growth of ${whole(START_USD)}. ${fundLabel.value} as it is: ${whole(end(view.value.original))}.` +
+      (hasExclusions.value ? ` Without ${leftOutWords.value}: ${whole(end(view.value.filtered))}.` : '')
     : '',
 )
 </script>
 
 <template>
-  <AppShell active="whatif" title="What would it cost?" body="Leave out the companies you don’t want and see how your fund would have done without them. Nothing is bought or sold.">
+  <AppShell active="whatif" title="What would it cost?" :body="`Leave out the companies you don’t want and see how your fund would have done over the past ${YEARS} years. Nothing is bought or sold.`">
     <div v-if="!demo.portfolio" class="empty">
       <p class="display">No fund yet.</p>
       <p class="dim">Check a fund or a few tickers first.</p>
@@ -234,7 +250,7 @@ const chartSummary = computed(() =>
               <p class="eb">{{ eyebrow }}</p>
               <span class="flags" :title="TAGS_STATUS.basis"><i class="dot" style="background: var(--sun); width: 6px; height: 6px" />Flags in review</span>
             </div>
-            <div v-if="!bt" class="sk" style="height: 120px; width: 70%" />
+            <div v-if="!view" class="sk" style="height: 120px; width: 70%" />
             <template v-else-if="hasExclusions">
               <div class="big-row">
                 <p class="big" :class="{ up: !flat && points > 0 }">{{ Math.abs(shown).toFixed(2) }}%</p>
@@ -251,7 +267,7 @@ const chartSummary = computed(() =>
           <!-- Growth of $10,000 -->
           <section class="card growth">
             <h3>Growth of {{ whole(START_USD) }}</h3>
-            <template v-if="bt">
+            <template v-if="view">
               <svg :viewBox="`0 0 ${W} ${H}`" class="chart" role="img" :aria-label="chartSummary">
                 <g v-for="t in range.ticks" :key="t">
                   <line x1="48" x2="622" :y1="y(t)" :y2="y(t)" class="grid-l" />
@@ -277,14 +293,14 @@ const chartSummary = computed(() =>
                 <div class="cr">
                   <i class="sw" style="background: var(--mute)" />
                   <span class="cn">{{ isFund ? `${r.fund.value} as it is` : 'Your portfolio as it is' }}</span>
-                  <span class="cp">{{ bt.annualizedPct.original.toFixed(2) }}% a year</span>
-                  <span class="cm">{{ whole(START_USD) }} → {{ whole(end(bt.original)) }}</span>
+                  <span class="cp">{{ view.annualizedPct.original.toFixed(2) }}% a year</span>
+                  <span class="cm">{{ whole(START_USD) }} → {{ whole(end(view.original)) }}</span>
                 </div>
                 <div v-if="hasExclusions" class="cr mine">
                   <i class="sw" style="background: var(--cream)" />
                   <span class="cn">Without {{ leftOutWords }}</span>
-                  <span class="cp">{{ bt.annualizedPct.filtered.toFixed(2) }}% a year</span>
-                  <span class="cm">{{ whole(START_USD) }} → {{ whole(end(bt.filtered)) }}</span>
+                  <span class="cp">{{ view.annualizedPct.filtered.toFixed(2) }}% a year</span>
+                  <span class="cm">{{ whole(START_USD) }} → {{ whole(end(view.filtered)) }}</span>
                 </div>
               </div>
               <p class="note">Past results don’t predict future returns.</p>
@@ -310,9 +326,8 @@ const chartSummary = computed(() =>
               <b>{{ c.name }}</b>
               <small><i class="dot" :style="{ background: c.color, width: '7px', height: '7px' }" />{{ c.sub }}</small>
             </span>
-            <Toggle :model-value="c.on" :disabled="c.locked" :label="`Leave out ${c.name}`" @update:model-value="demo.toggleExcludedTicker(c.ticker)" />
+            <Toggle compact :model-value="c.on" :disabled="c.locked" :label="`Leave out ${c.name}`" @update:model-value="toggleCompany(c.ticker)" />
           </div>
-          <button v-if="candidates.length > SHOW" class="btn-link more" @click="showAll = !showAll">{{ showAll ? 'Show Fewer' : `Show All ${candidates.length}` }}</button>
           <p v-if="excludedRows.length" class="note">Their {{ share(leftOutShare) }} is spread across the other {{ kept.toLocaleString('en-US') }} companies in {{ fundLabel }}.</p>
           <p v-else-if="companyRows.length" class="note">
             The biggest companies on your {{ plural(lineRows.length, 'line') }}. See them all in <RouterLink to="/basket" class="lnk">Basket</RouterLink>.
@@ -328,13 +343,14 @@ const chartSummary = computed(() =>
           <div v-for="l in lineRows" :key="l.id" class="sr">
             <span class="box"><i class="dot" :style="{ background: l.color, width: '12px', height: '12px' }" /></span>
             <span class="t"><b>{{ l.label }}</b><small>{{ l.sub }}</small></span>
-            <Toggle :model-value="l.on" :label="`Leave out every ${l.label} company`" @update:model-value="demo.toggleExcludedCategory(l.id)" />
+            <Toggle compact :model-value="l.on" :label="`Leave out every ${l.label} company`" @update:model-value="demo.toggleExcludedCategory(l.id)" />
           </div>
         </section>
 
         <div class="build">
-          <RouterLink to="/basket" class="btn btn-primary btn-block">Build This Basket</RouterLink>
-          <p>You’ll see every trade before anything is placed.</p>
+          <RouterLink v-if="hasExclusions" to="/basket" class="btn btn-primary btn-block">Build This Basket</RouterLink>
+          <button v-else class="btn btn-primary btn-block" disabled>Build This Basket</button>
+          <p>{{ hasExclusions ? 'You’ll see every trade before anything is placed.' : 'Leave out at least one company to build a basket.' }}</p>
         </div>
       </aside>
     </div>
@@ -352,7 +368,7 @@ const chartSummary = computed(() =>
 .answer.pending .big-row, .answer.pending .money { opacity: 0.45; transition: opacity 0.15s; }
 .eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .eb { font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
-.flags { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #2f2c39; font-weight: 500; font-size: 12px; color: var(--dim); white-space: nowrap; }
+.flags { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #2f2c39; font-family: var(--body); font-weight: 500; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--dim); white-space: nowrap; }
 .big-row { display: flex; align-items: center; gap: 24px; }
 .big { font-family: var(--display); font-size: 120px; line-height: 1; color: var(--cream); white-space: nowrap; transition: color 0.3s; }
 .big.up { color: var(--green); }
@@ -368,8 +384,8 @@ const chartSummary = computed(() =>
 .grid-l { stroke: var(--line); stroke-width: 1; }
 .ax { fill: var(--dim); font-family: var(--mono); font-weight: 500; font-size: 12px; }
 .ln { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.ln.original { stroke: var(--mute); stroke-width: 2; }
-.ln.filtered { stroke: var(--cream); stroke-width: 2.5; }
+.ln.original { stroke: #8c8797; stroke-width: 2.5; }
+.ln.filtered { stroke: var(--cream); stroke-width: 3; }
 .en { font-weight: 600; font-size: 12px; }
 .ev { font-family: var(--mono); font-weight: 500; font-size: 12px; }
 .end.original text { fill: var(--mute); }
@@ -393,10 +409,10 @@ const chartSummary = computed(() =>
 .t { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .t b { font-weight: 500; font-size: 15px; color: var(--white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .t small { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
-.more { align-self: flex-start; height: 36px; padding: 0; }
 .lnk { color: var(--link); }
 .build { display: flex; flex-direction: column; gap: 10px; }
 .build .btn { height: 56px; font-size: 16px; }
+.build .btn:disabled { background: #6b5a2c; color: rgba(23, 22, 29, 0.75); cursor: not-allowed; filter: none; transform: none; }
 .build p { font-size: 13px; color: var(--dim); text-align: center; }
 
 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 20px; }
