@@ -7,7 +7,7 @@ import DotGrid from '@/components/v7/DotGrid.vue'
 import Row from '@/components/v7/Row.vue'
 import Modal from '@/components/v7/Modal.vue'
 import { usePortfolioData } from '@/composables/usePortfolioData'
-import { bigPct, money, share, useLinesResult, whole } from '@/composables/useLinesResult'
+import { bigPct, share, useLinesResult, whole } from '@/composables/useLinesResult'
 import { sourceName } from '@/data/lines'
 import { categoriesByTicker } from '@/domain/exposure'
 import { constituentsOf, positionsOf } from '@/domain/portfolio'
@@ -106,7 +106,7 @@ const strengthLabel = ['', 'Minor tie', 'Moderate', 'Major']
           <p class="display big">{{ bigPct(r.flagged.value.share) }}</p>
           <p class="lead">of your money in {{ r.fund.value }} crosses your lines.</p>
           <p class="dim s">
-            That’s {{ money(r.flagged.value.share * 100) }} of every $100, or {{ whole(r.flagged.value.usd) }} of your {{ whole(r.totalUsd.value) }}, spread across
+            That’s {{ whole(r.flagged.value.usd) }} of your {{ whole(r.totalUsd.value) }}, spread across
             {{ r.flagged.value.count }} of its {{ data.rows.value.length.toLocaleString('en-US') }} companies.
           </p>
           <div class="tags">
@@ -133,7 +133,6 @@ const strengthLabel = ['', 'Minor tie', 'Moderate', 'Major']
               :sub="lineLabels(c.lines) + excludedNote(c.ticker, c.lines)"
               :dot="catalog.color(c.lines[0])"
               :right="share(c.weight)"
-              :right-sub="`${money(c.weight * 100)} per $100`"
               icon="chev"
               :to="`/breakdown?company=${c.ticker}`"
             />
@@ -219,7 +218,7 @@ const strengthLabel = ['', 'Minor tie', 'Moderate', 'Major']
   </AppShell>
 
   <Modal v-if="company && companyRow" :title="companyTags.length ? `Why ${companyRow.name} is flagged` : `${companyRow.name}: minor ties only`" @close="closeWhy">
-    <p class="dim why-sub">{{ share(companyRow.weight, 2) }} of {{ r.fund.value }} · {{ money(companyRow.weight * 100) }} of every $100</p>
+    <p class="dim why-sub">{{ share(companyRow.weight, 2) }} of {{ r.fund.value }}</p>
     <div class="list">
       <div v-for="t in companyTags" :key="t.category" class="why">
         <p class="wl"><i class="dot" :style="{ background: catalog.color(t.category) }" />{{ catalog.label(t.category) }}<span class="label">{{ strengthLabel[t.strength] }}</span></p>
