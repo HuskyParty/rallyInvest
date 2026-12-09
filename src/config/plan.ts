@@ -1,12 +1,11 @@
 // The paid plan. One flat monthly price, no percentage-of-assets fees.
 
 /**
- * PLACEHOLDER price in US dollars a month. Surveys land at $5 to $7; about 1 in 7 respondents
- * would pay $9.99. Change this one number and every screen follows.
+ * The Plus price in US dollars a month. Change this one number and every screen follows.
  */
-export const PLAN_PRICE_USD = 5
+export const PLAN_PRICE_USD = 7.99
 
-/** "$5" or "$9.99": the price as written on screen. */
+/** "$5" or "$7.99": the price as written on screen. */
 export const planPriceLabel = (price = PLAN_PRICE_USD) => (Number.isInteger(price) ? `$${price}` : `$${price.toFixed(2)}`)
 
 export const FREE_FEATURES = [

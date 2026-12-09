@@ -73,7 +73,7 @@ The two frames once measured from PNG exports (Zero conflicts, Data unavailable)
 - **Updates** (`SAMPLE_ALERTS`): five invented examples on XOM, LMT, PLTR, META and AMZN.
 - **Lines you add yourself**: kept for the visit and shown on Lines, not checked against anything.
 - **Explore, Redirect, the alert email and the landing previews** run on `src/landing/sample.js`.
-- **Plan name and price**: "Plus" at `PLAN_PRICE_USD` ($5), still a placeholder.
+- **Plan name and price**: "Plus" at `PLAN_PRICE_USD` ($7.99).
 
 ## Status
 
@@ -141,7 +141,7 @@ Two things to read with these results:
 | F2 Portfolio | Done (PR 6) | The "Connected: Alpaca" badge was added with F6 (PR 10). |
 | F3 What-if | Done (PR 7) | Matches the reference back-test for the same inputs; the reference itself is a placeholder (see Placeholders). Fossil fuels alone moves SPY by 0.59 points, outside the PRD's expected 0.5: data-driven, reported in PR 4. |
 | F4 Alternatives | Done (PR 8) | Options for energy holdings are uranium companies outside the S&P 500 (see Placeholders): a data decision for the team. |
-| F5 Upgrade | Done (PR 9) | `PLAN_PRICE_USD` is $5, a placeholder. |
+| F5 Upgrade | Done (PR 9) | `PLAN_PRICE_USD` is $7.99. |
 | F6 Connect brokerage | Done (PR 10) | Every broker loads the same connected sample account. |
 | F7 Trade approval | Done (PR 11) | Estimates use current Alpaca prices through the middleware. Approval is simulated: nothing is sent anywhere. |
 | F8 Live monitoring | Done (PR 12) | Eight sample alerts. No real specification for monitoring exists yet (PRD open item). |
@@ -249,7 +249,7 @@ These are the v1 conflicts as first logged. Their status with V7 is in "Conflict
 
 - The simulated free account stores an email address in localStorage and sends nothing anywhere.
 - Two brief or rare Portfolio states can be pinned for review: `/portfolio?state=scanning` and `/portfolio?state=unavailable` (a portfolio must be loaded first).
-- **Price** (`src/config/plan.ts`): `PLAN_PRICE_USD = 5` is a placeholder. The PRD says surveys land at $5 to $7 and the final price is an open item.
+- **Price** (`src/config/plan.ts`): `PLAN_PRICE_USD = 7.99`. The PRD says surveys land at $5 to $7 and lists the final price as an open item.
 
 ## Notes
 

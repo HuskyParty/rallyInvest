@@ -3,8 +3,8 @@ import { FREE_FEATURES, PAID_FEATURES, PLAN_PRICE_USD, planPriceLabel } from './
 
 describe('plan', () => {
   it('has one flat monthly price, set in one place', () => {
-    expect(PLAN_PRICE_USD).toBeGreaterThan(0)
-    expect(planPriceLabel()).toBe('$' + PLAN_PRICE_USD)
+    expect(PLAN_PRICE_USD).toBe(7.99)
+    expect(planPriceLabel()).toBe('$7.99')
   })
 
   it('writes whole and fractional prices', () => {
