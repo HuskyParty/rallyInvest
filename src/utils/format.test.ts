@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agoFromMinutes, headlinePct, listNames, pct, plural, signed, usd, usdCents } from './format'
+import { agoFromMinutes, companyShortName, headlinePct, listNames, pct, plural, signed, signedPct, usd, usdCents } from './format'
 
 describe('format', () => {
   it('writes dollars', () => {
@@ -44,5 +44,24 @@ describe('format', () => {
     expect(agoFromMinutes(180)).toBe('3 hours ago')
     expect(agoFromMinutes(60 * 24)).toBe('1 day ago')
     expect(agoFromMinutes(60 * 24 * 14)).toBe('14 days ago')
+  })
+
+  it('always signs a yearly difference, so a cost never reads as a gain', () => {
+    expect(signedPct(-0.56)).toBe('−0.56%')
+    expect(signedPct(0.75)).toBe('+0.75%')
+    expect(signedPct(-12.3456)).toBe('−12.35%')
+    expect(signedPct(0.004)).toBe('0.00%')
+    expect(signedPct(-0.004)).toBe('0.00%')
+  })
+
+  it('writes company names the way people say them', () => {
+    expect(companyShortName('Palantir Technologies Inc.')).toBe('Palantir')
+    expect(companyShortName('Apple Inc. Common Stock')).toBe('Apple')
+    expect(companyShortName('Microsoft Corporation Common Stock')).toBe('Microsoft')
+    expect(companyShortName('Alphabet Inc. Class A Common Stock')).toBe('Alphabet')
+    expect(companyShortName('Lockheed Martin Corporation')).toBe('Lockheed Martin')
+    expect(companyShortName('Eli Lilly and Co')).toBe('Eli Lilly')
+    expect(companyShortName('RTX')).toBe('RTX')
+    expect(companyShortName('Technology')).toBe('Technology')
   })
 })

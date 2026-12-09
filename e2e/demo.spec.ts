@@ -72,13 +72,29 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   await expect(page.locator('.holdings table')).toContainText('AAPL')
   await expect(page.locator('.holdings table')).toContainText('MSFT')
 
-  // What-if: switch Microsoft off and the back-test moves.
+  // What-if: nothing left out yet, so there is no answer: the portfolio (Apple and Microsoft) next to the S&P 500.
   await page.locator('.nav-pill').getByRole('link', { name: 'What-if' }).click()
-  await expect(page.locator('.trio dd')).toHaveCount(3)
-  await expect(page.locator('.chart-line')).toHaveCount(3)
+  await expect(page.locator('.answer')).toContainText('Nothing is left out yet.')
+  await expect(page.locator('.chart .ln')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Build This Basket' })).toBeDisabled()
+  // Leave Microsoft out: the answer is one signed number, a word for its direction and a sentence that agree.
   await page.getByRole('switch', { name: /Microsoft/ }).first().click()
   await expect(page.getByRole('switch', { name: /Microsoft/ }).first()).toHaveAttribute('aria-checked', 'true')
-  await expect(page.locator('.points')).not.toHaveText('0.00')
+  await expect(page.locator('.chart .ln')).toHaveCount(3)
+  await expect(page.locator('.answer .big')).toHaveText(/^[−+]\d+\.\d\d%$/)
+  const isCost = (await page.locator('.answer .big').innerText()).startsWith('−')
+  await expect(page.locator('.answer .kind')).toHaveText(isCost ? 'Cost' : 'Gain')
+  await expect(page.locator('.answer .sentence')).toHaveText(new RegExp(`^Leaving out Microsoft would have ${isCost ? 'cost you' : 'added'} \\d+\\.\\d\\d% a year\\.$`))
+  await expect(page.locator('.answer .money')).toHaveText(new RegExp(`^On \\$10,000 in your portfolio, that’s \\$[\\d,]+ ${isCost ? 'less' : 'more'} after 2 years\\.$`))
+  // The rows under the chart carry the same yearly returns Basket shows.
+  await expect(page.locator('.compare .cr')).toHaveCount(3)
+  await expect(page.locator('.compare .cr').first()).toContainText('Your portfolio as it is')
+  await expect(page.locator('.compare .cr.filtered')).toContainText('Without Microsoft')
+  await expect(page.locator('.compare .cr.benchmark')).toContainText('S&P 500')
+  await expect(page.locator('.compare .cr.benchmark')).toContainText('$10,000 → $12,100')
+  // A company left out can still be swapped for another one.
+  await expect(page.locator('.switches').first().getByRole('button', { name: 'Options' })).toHaveCount(1)
+  await page.getByText('More detail').click()
 
   // The cost of your values: return, volatility and worst drop side by side, one plain sentence
   // in whichever direction the number went, and the disclosure. The test history is two years
