@@ -100,6 +100,7 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   await expect(page).toHaveURL(/\/basket\/review$/)
   await page.getByRole('link', { name: /See the Trades/ }).click()
   await expect(page).toHaveURL(/\/upgrade\?next=/)
+  await expect(page.locator('.price').nth(1)).toHaveText('$7.99/month')
   await page.getByRole('button', { name: 'Try Plus' }).click()
   await expect(page).toHaveURL(/\/trades$/)
   await expect(page.locator('table tbody tr').first()).toContainText('MSFT')

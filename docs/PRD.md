@@ -34,7 +34,7 @@ Rally is a portfolio-intelligence tool, not a broker, fund or adviser. The line 
 3. **Surface the decision, don't make it.** Show exposure, cost and alternatives. Never say "you should". Alternatives are labelled as options.  
 4. **Be honest about cost.** Always show the return impact of filtering next to the S\&P 500\. Team back-testing puts the drag at up to about 1.5 percentage points a year, and respondents said even that is a lot to give up.  
 5. **Label sample data.** Every screen says figures are sample or pre-generated until live data is connected.  
-6. **Flat pricing.** The paid plan is a flat monthly fee shown as \$5/month (a placeholder: surveys land at \$5 to \$7, and about 1 in 7 respondents would pay \$9.99). The price is a single setting that can be changed at will (see F5 in Implementation Details). No percentage-of-assets fees.
+6. **Flat pricing.** The paid plan is a flat monthly fee shown as \$7.99/month (surveys land at \$5 to \$7, and about 1 in 7 respondents would pay \$9.99). The price is a single setting that can be changed at will (see F5 in Implementation Details). No percentage-of-assets fees.
 
 > ## **Users and core journey**
 
@@ -104,7 +104,7 @@ The demo is one desktop web app. A banner on every screen says the figures are s
 * A real specification for live monitoring. v1 only shows a seeded feed. 14 of 26 early respondents wanted alerts, and they are the main reason to keep paying each month.  
 * Replacement suggestions in "Alternatives" may count as investment advice. Be wary of legal implications.  
 * Whether account linking stays paid. The team chose paid for now. One unverified estimate puts SnapTrade at about \$100 a month plus \$1 to \$2 per user.  
-* Final price. \$5/month is a placeholder.  
+* Final price. \$7.99/month for now.  
 * Which broker connections can place trades (examples described below)  
 * Mobile, after the desktop demo.  
 * Data source: yfinance versus Alpaca for prices and categories, and how values tags are generated, need the team's decision.  
@@ -175,7 +175,7 @@ Eight screens carry the demo. Each requirement below has acceptance criteria an 
 
 > ### **F5. Upgrade**
 
-* A pricing card compares Free and Paid at a flat price read from PLAN\_PRICE\_USD (currently \$5/month, a placeholder). Paid lists: connect your brokerage, live monitoring, and approval-gated trades.  
+* A pricing card compares Free and Paid at a flat price read from PLAN\_PRICE\_USD (currently \$7.99/month). Paid lists: connect your brokerage, live monitoring, and approval-gated trades.  
 * "Start paid plan (demo)" sets the plan to paid. There is no payment form.  
 * Accepted: from the free plan, clicking "Connect brokerage" lands on /upgrade, and after upgrading lands on /connect.
 
