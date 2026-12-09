@@ -24,11 +24,12 @@ const actions = [
             <p class="display big">13%</p>
             <p class="lead">of your money in VOO crosses your lines</p>
           </div>
-          <DotGrid :segments="[{ n: 4, color: 'var(--pink)' }, { n: 3, color: 'var(--sun)' }, { n: 6, color: 'var(--violet)' }]" :size="28" :gap="10" />
+          <DotGrid :segments="[{ n: 3, color: 'var(--flare)' }, { n: 3, color: 'var(--sun)' }, { n: 2, color: 'var(--violet)' }, { n: 5, color: '#8a8594' }]" :size="28" :gap="10" />
           <p class="legend">
-            <span><i class="dot" style="background: var(--pink)" /> Data privacy</span>
+            <span><i class="dot" style="background: var(--flare)" /> Military &amp; defense</span>
             <span><i class="dot" style="background: var(--sun)" /> Environment &amp; climate</span>
-            <span><i class="dot" style="background: var(--violet)" /> Not in sample</span>
+            <span><i class="dot" style="background: var(--violet)" /> Human rights &amp; conflict</span>
+            <span><i class="dot" style="background: #8a8594" /> Not in sample</span>
           </p>
           <hr class="rule" />
           <RouterLink to="/breakdown" class="more">See Breakdown <ChevronRight :size="18" color="var(--mute)" /></RouterLink>
@@ -39,7 +40,7 @@ const actions = [
           <RouterLink to="/breakdown" class="btn-link" style="height: auto">See All</RouterLink>
         </div>
         <div class="list">
-          <Row tk="MSFT" title="Microsoft" sub="Data privacy" dot="var(--pink)" right="4.0%" right-sub="$4.00 per $100" icon="chev" to="/explore" />
+          <Row tk="AVGO" title="Broadcom" sub="Military & defense" dot="var(--flare)" right="2.6%" right-sub="$2.60 per $100" icon="chev" to="/explore" />
           <Row tk="XOM" title="ExxonMobil" sub="Environment & climate · Excluded" dot="var(--sun)" right="3.0%" right-sub="$3.00 per $100" icon="chev" to="/explore" />
         </div>
       </div>

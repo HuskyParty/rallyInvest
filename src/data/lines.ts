@@ -118,6 +118,6 @@ export const SAMPLE_ALERTS: Alert[] = [
   { id: 'a1', type: 'filing', ticker: 'XOM', category: 'environment', offsetMinutes: 95, summary: 'ExxonMobil says it explores for and produces oil and natural gas.' },
   { id: 'a2', type: 'new_tag', ticker: 'LMT', category: 'military', offsetMinutes: 260, summary: 'Lockheed Martin has a new federal contract on file.' },
   { id: 'a3', type: 'new_tag', ticker: 'PLTR', category: 'human_rights', offsetMinutes: 1440, summary: 'Palantir has a new contract award posted with ICE.' },
-  { id: 'a4', type: 'filing', ticker: 'META', category: 'privacy', offsetMinutes: 2880, summary: 'Meta filed its quarterly report with an update on the FTC order.' },
-  { id: 'a5', type: 'new_tag', ticker: 'AMZN', category: 'labor', offsetMinutes: 4320, summary: 'OSHA posted a new inspection at an Amazon warehouse.' },
+  { id: 'a4', type: 'filing', ticker: 'DIS', category: 'privacy', offsetMinutes: 2880, summary: 'Disney filed its quarterly report with an update on the FTC settlement over children’s data.' },
+  { id: 'a5', type: 'new_tag', ticker: 'COST', category: 'labor', offsetMinutes: 4320, summary: 'The NLRB posted a new decision in a case about Costco workers.' },
 ]

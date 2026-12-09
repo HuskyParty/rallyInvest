@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Basket: your fund without the companies you drop. Uses the same exclusions as What-if, so a
-// company dropped here is switched off there too.
+// company dropped here is switched off there too. Only companies that cross your lines can be
+// dropped: the write-in search was removed after the Dec 7 review.
 import { computed, ref } from 'vue'
-import { Search } from '@lucide/vue'
 import AppShell from '@/components/v7/AppShell.vue'
 import BasketCompare from '@/components/v7/BasketCompare.vue'
 import Row from '@/components/v7/Row.vue'
@@ -34,18 +34,6 @@ function undo(ticker: string) {
 }
 const excludeAll = () => demo.setExcludedCategories(r.lines.value.map((l) => l.category))
 
-// Search any company in the fund, not only the ones that cross your lines.
-const q = ref('')
-const matches = computed(() => {
-  const s = q.value.trim().toLowerCase()
-  if (s.length < 1) return []
-  return data.rows.value.filter((row) => !whatIf.excluded.value.has(row.ticker) && (row.ticker.toLowerCase().startsWith(s) || data.nameOf(row.ticker).toLowerCase().includes(s))).slice(0, 6)
-})
-function drop(ticker: string) {
-  demo.toggleExcludedTicker(ticker)
-  q.value = ''
-}
-
 const bt = computed(() => whatIf.backtest.value)
 </script>
 
@@ -64,15 +52,6 @@ const bt = computed(() => whatIf.backtest.value)
 
     <div v-else class="grid">
       <div class="col">
-        <div class="search-wrap">
-          <label class="search"><Search :size="17" color="var(--dim)" /><input v-model="q" placeholder="Search a company to exclude" aria-label="Search a company to exclude" @keydown.esc="q = ''" /></label>
-          <div v-if="matches.length" class="menu" role="listbox">
-            <button v-for="m in matches" :key="m.ticker" class="opt" role="option" @mousedown.prevent="drop(m.ticker)">
-              <span class="mono tkc">{{ m.ticker }}</span><span class="nm">{{ data.nameOf(m.ticker) }}</span><span class="mono dim">{{ share(m.weight, 2) }}</span>
-            </button>
-          </div>
-        </div>
-
         <div class="section-head"><h3>Excluded</h3><span class="meta">{{ excluded.length }}</span></div>
         <div v-if="excluded.length" class="list">
           <Row
@@ -128,15 +107,6 @@ const bt = computed(() => whatIf.backtest.value)
 .grid { display: grid; grid-template-columns: 800px 456px; justify-content: space-between; gap: 24px; }
 .col, .side { display: flex; flex-direction: column; gap: 14px; }
 .side { align-self: start; position: sticky; top: 100px; }
-.search-wrap { position: relative; }
-.search { height: 46px; border-radius: 999px; background: var(--surf); display: flex; align-items: center; gap: 10px; padding: 0 18px; }
-.search input { flex: 1; background: none; border: 0; outline: none; font-size: 15px; }
-.search input::placeholder { color: var(--dim); }
-.menu { position: absolute; z-index: 5; top: 52px; left: 0; right: 0; background: var(--raise); border-radius: 16px; padding: 6px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; }
-.opt { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 15px; color: var(--white); }
-.opt:hover { background: #3a3744; }
-.tkc { width: 56px; font-size: 12px; color: var(--cream); }
-.nm { flex: 1; }
 .ex { height: 34px; font-size: 14px; font-weight: 600; background: #34313d; }
 .center { text-align: center; }
 .off { opacity: 0.4; pointer-events: none; }
