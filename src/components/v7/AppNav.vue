@@ -46,7 +46,7 @@ const broker = computed(() => (demo.isConnected ? brokerById(demo.portfolio?.bro
 .nav { position: sticky; top: 16px; z-index: 20; display: flex; align-items: center; justify-content: space-between; height: 62px; padding: 0 9px 0 28px; border-radius: 999px; background: rgba(38, 36, 46, 0.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35); }
 .logo { font-size: 26px; color: var(--cream); width: 170px; }
 .tabs { display: flex; gap: 4px; }
-.tab { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 500; font-size: 15px; color: var(--dim); }
+.tab { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 500; font-size: 15px; color: var(--dim); white-space: nowrap; }
 .tab:hover { color: var(--white); }
 .tab.on { background: rgba(255, 255, 255, 0.07); color: var(--link); font-weight: 600; }
 .ic { position: relative; display: inline-flex; }

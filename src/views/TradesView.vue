@@ -418,7 +418,8 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
           </div>
         </header>
 
-        <div class="status">
+        <!-- Nothing to say (a list with no account, before any notice): keep the live region, but take no room. -->
+        <div class="status" :class="{ 'sr-only': listOnly && !notice }">
           <span v-if="confirmation && !listOnly" class="tag"><i class="dot" style="background: var(--green)" />{{ confirmation }}</span>
           <p class="dim s" role="status">{{ notice }}</p>
           <p v-if="!listOnly && !confirmation && !notice" class="label">Nothing has been sent · you’ll review the orders before anything is placed</p>
@@ -444,7 +445,7 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
                 <input type="checkbox" class="cb" :checked="selected.has(row.key)" :disabled="sent.has(row.key)" :aria-label="`Include ${row.trade.side} ${row.trade.ticker}`" @change="toggle(row)" />
               </td>
               <td><span class="side" :class="row.trade.side">{{ row.trade.side === 'sell' ? 'Sell' : 'Buy' }}</span></td>
-              <th scope="row" class="co"><span class="mono tkc">{{ row.trade.ticker }}</span><span class="nm" :title="nameOf(row.trade.ticker)">{{ nameOf(row.trade.ticker) }}</span></th>
+              <th scope="row" class="co"><span class="cw"><span class="mono tkc">{{ row.trade.ticker }}</span><span class="nm" :title="nameOf(row.trade.ticker)">{{ nameOf(row.trade.ticker) }}</span></span></th>
               <td class="num mono">{{ row.trade.shares.toFixed(4) }}</td>
               <td class="num mono">{{ usdCents(row.trade.estUsd) }}</td>
               <td class="dim why">{{ row.trade.reason }}</td>
@@ -464,8 +465,10 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
               </td>
               <td><span class="side buy">Buy</span></td>
               <th scope="row" class="co">
-                <span class="bk" aria-hidden="true"><ShoppingBasket :size="18" /></span>
-                <span class="bt"><span class="nm">Your basket</span><small class="dim">{{ plural(basketBuys.length, 'company', 'companies') }}</small></span>
+                <span class="cw">
+                  <span class="bk" aria-hidden="true"><ShoppingBasket :size="18" /></span>
+                  <span class="bt"><span class="nm">Your basket</span><small class="dim">{{ plural(basketBuys.length, 'company', 'companies') }}</small></span>
+                </span>
               </th>
               <td class="num mono dim"><span aria-hidden="true">—</span><span class="sr-only">Varies</span></td>
               <td class="num mono">{{ usdCents(basketUsd) }}</td>
@@ -514,7 +517,7 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
         <tbody>
           <tr v-for="row in review" :key="row.key">
             <td><span class="side" :class="row.trade.side">{{ row.trade.side === 'sell' ? 'Sell' : 'Buy' }}</span></td>
-            <th scope="row" class="co"><span class="mono tkc">{{ row.trade.ticker }}</span><span class="nm" :title="nameOf(row.trade.ticker)">{{ nameOf(row.trade.ticker) }}</span></th>
+            <th scope="row" class="co"><span class="cw"><span class="mono tkc">{{ row.trade.ticker }}</span><span class="nm" :title="nameOf(row.trade.ticker)">{{ nameOf(row.trade.ticker) }}</span></span></th>
             <td class="num mono">{{ row.trade.shares.toFixed(4) }}</td>
             <td class="num mono">{{ usdCents(row.trade.estUsd) }}</td>
           </tr>
@@ -560,7 +563,8 @@ tr.sent td, tr.sent th { opacity: 0.55; }
 .side { display: inline-flex; height: 26px; align-items: center; padding: 0 10px; border-radius: 999px; font-weight: 600; font-size: 12px; }
 .side.sell { background: rgba(232, 90, 42, 0.16); color: #ff8a62; } /* lighter flare: 5.8:1 on this tint (flare itself is 3.8:1) */
 .side.buy { background: rgba(90, 107, 246, 0.18); color: var(--link); }
-.co { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* The cell stays a table cell, so its height and bottom border follow the row. The flex row lives inside. */
+.cw { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .tkc { width: 52px; font-size: 12px; color: var(--cream); flex: none; }
 .bk { width: 52px; height: 36px; border-radius: 10px; background: #34313d; display: grid; place-items: center; color: var(--cream); flex: none; }
 .bt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
