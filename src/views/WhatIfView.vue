@@ -343,7 +343,7 @@ const chartSummary = computed(() =>
 
 <style scoped>
 .grid { display: grid; grid-template-columns: 800px 456px; justify-content: space-between; gap: 24px; align-items: start; }
-.col, .side { display: flex; flex-direction: column; gap: 24px; }
+.col, .side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .side { position: sticky; top: 100px; }
 .card { display: flex; flex-direction: column; }
 
@@ -407,7 +407,20 @@ const chartSummary = computed(() =>
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 @media (max-width: 1330px) {
-  .grid { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; }
+}
+/* Phone and narrow windows: the number sits above its sentence, and the comparison rows wrap. */
+@media (max-width: 640px) {
+  .answer { padding: 22px 20px; }
+  .eyebrow { flex-wrap: wrap; gap: 8px 16px; }
+  .big-row { flex-wrap: wrap; gap: 8px; }
+  .big { font-size: 84px; }
+  .sentence { flex-basis: 100%; font-size: 18px; }
+  .cr { flex-wrap: wrap; row-gap: 4px; }
+  .cn { flex-basis: calc(100% - 24px); }
+  .cp, .cm { width: auto; text-align: left; }
+  .cm { margin-left: auto; }
+  .empty .display { font-size: 48px; }
 }
 </style>
