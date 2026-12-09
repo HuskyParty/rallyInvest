@@ -116,7 +116,7 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   await expect(cost.locator('tbody tr').nth(2)).toContainText('10.0%') // SPY: 110 to 121 over the year
   await expect(cost.locator('tbody tr').nth(2)).toContainText('Not enough history')
   await expect(cost.locator('.say')).toHaveText(/^Over the past year, dropping these companies would have (cost|added) about \d+\.\d points a year\.$/)
-  await expect(cost).toContainText('Past results don’t predict future returns.')
+  await expect(cost).toContainText('The price history doesn’t reach back 3 or 5 years')
 
   // Basket: review, then the trades behind the Plus gate, handed over as a list.
   await page.locator('.nav-pill').getByRole('link', { name: 'Basket' }).click()

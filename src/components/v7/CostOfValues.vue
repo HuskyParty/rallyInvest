@@ -88,11 +88,7 @@ const pct = (n: number) => `${n.toFixed(1)}%`
       </table>
     </div>
 
-    <p class="caption">
-      <b>Past results don’t predict future returns.</b> This is a back-test on Alpaca historical prices, not advice. “Return” is the yearly (annualized) return. “Difference” is the yearly return with your exclusions minus the fund as it
-      is. Volatility is how much the value swung, scaled to a year (higher means a bumpier ride). Worst drop is the largest fall from a high to a later low.
-      <template v-if="missing.length"> The price history doesn’t reach back {{ missing.join(' or ') }} years, so those columns are left empty.</template>
-    </p>
+    <p v-if="missing.length" class="caption">The price history doesn’t reach back {{ missing.join(' or ') }} years, so those columns are left empty.</p>
   </section>
 </template>
 
