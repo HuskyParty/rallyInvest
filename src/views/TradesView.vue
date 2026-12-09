@@ -565,8 +565,9 @@ tr.sent td, tr.sent th { opacity: 0.55; }
 .side.buy { background: rgba(90, 107, 246, 0.18); color: var(--link); }
 /* The cell stays a table cell, so its height and bottom border follow the row. The flex row lives inside. */
 .cw { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tkc { width: 52px; font-size: 12px; color: var(--cream); flex: none; }
-.bk { width: 52px; height: 36px; border-radius: 10px; background: #34313d; display: grid; place-items: center; color: var(--cream); flex: none; }
+/* Ticker and basket share one tile (the Figma ticker tile), so both rows line up on the same column and height. */
+.tkc, .bk { width: 52px; height: 40px; border-radius: 10px; background: #2f2c39; display: grid; place-items: center; color: var(--cream); flex: none; }
+.tkc { font-size: 11px; }
 .bt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bt small { font-size: 12px; }
 tr.more td { border-bottom: 0; padding-top: 12px; }
