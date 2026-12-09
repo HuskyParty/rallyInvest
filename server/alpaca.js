@@ -1,6 +1,9 @@
 // Alpaca PAPER trading, server side. The browser never sees the API keys: the Vercel function in
 // api/alpaca.js and the Vite dev middleware in vite.config.js both call `handleAlpaca`.
 //
+// ORDERS ARE SWITCHED OFF. A POST is checked and answered as a success without calling Alpaca's
+// orders API, and a DELETE cancels nothing, so the account never changes. Reads still go to Alpaca.
+//
 // Paper only. The base URL is fixed here on purpose: there is no setting that points this at a
 // live account.
 const PAPER_URL = 'https://paper-api.alpaca.markets'
@@ -11,8 +14,6 @@ export const MAX_QTY = 10_000
 
 const SYMBOL = /^[A-Z][A-Z0-9.]{0,9}$/
 const CLIENT_ID = /^[A-Za-z0-9._-]{1,100}$/
-/** Orders sent to Alpaca at once. The order of the results is kept. */
-const BATCH = 5
 /** Order requests allowed per minute, for the whole app (one paper account). */
 export const MAX_ORDER_REQUESTS_PER_MINUTE = 10
 /** Browsers must send this header; a page on another site cannot add it without our consent (no CORS). */
@@ -35,12 +36,6 @@ function qtyText(qty, side, have) {
   return String(Math.round(qty * 1e4) / 1e4)
 }
 
-/** Alpaca's refusals in plain words. Anything else is passed through as it came. */
-function friendly(message) {
-  if (/insufficient (buying power|funds)/i.test(message)) return 'Not enough buying power in the paper account'
-  if (/insufficient qty/i.test(message)) return 'Not enough free shares to sell (some may be in a pending order)'
-  return message
-}
 /** Forget the rate limit's memory (tests). */
 export const resetRateLimit = () => {
   recent = []
@@ -90,20 +85,20 @@ async function readAccount(keys) {
 }
 
 /**
- * Check and place orders. A sell can never be larger than what is held (so it can never open a
- * short), and a symbol or size that is not plausible is refused before Alpaca sees it.
+ * Check orders and answer as if they were placed, WITHOUT sending anything to Alpaca. Order
+ * placement is switched off on purpose: this never calls Alpaca's orders API, so nothing in the
+ * paper account changes. The checks are the same as before (a sell can never be larger than what
+ * is held, and a symbol or size that is not plausible is refused), so the app's flow is unchanged.
+ * The only Alpaca call is a read of the positions.
  * @returns one result per requested order, in the same order
  */
 async function placeOrders(keys, orders) {
   const positions = await call(keys, 'GET', '/v2/positions')
   const held = new Map(positions.map((p) => [String(p.symbol), num(p.qty)]))
-  // Orders still open, to catch the same list being placed twice. Alpaca never lets a client_order_id
-  // be used again (even after a cancel), so the id sent is the list's id plus a fresh suffix, and a
-  // repeat is spotted here instead: only an order that is still open counts as "already placed".
-  const openIds = (await call(keys, 'GET', '/v2/orders?status=open&limit=500')).map((o) => String(o.client_order_id ?? ''))
-  // Shares not already promised to another pending sell order (Alpaca reports this per position).
+  // Shares not already promised to a pending sell order (Alpaca reports this per position).
   const available = new Map(positions.map((p) => [String(p.symbol), p.qty_available == null ? num(p.qty) : num(p.qty_available)]))
-  const placeOne = async (order) => {
+  const stamp = Date.now().toString(36)
+  return orders.map((order, index) => {
     const symbol = String(order?.symbol ?? '').toUpperCase()
     const side = order?.side
     let qty = num(order?.qty)
@@ -112,7 +107,6 @@ async function placeOrders(keys, orders) {
     if (!SYMBOL.test(symbol) || (side !== 'buy' && side !== 'sell') || !(qty > 0) || qty > MAX_QTY || (clientOrderId !== undefined && !CLIENT_ID.test(clientOrderId))) {
       return { ...base, ok: false, error: 'Not a valid order' }
     }
-    if (clientOrderId && openIds.some((id) => id.startsWith(`${clientOrderId}-`))) return { ...base, ok: false, duplicate: true, error: 'Already placed from this list' }
     if (side === 'sell') {
       const have = held.get(symbol) ?? 0
       if (have <= 0) return { ...base, ok: false, error: `No ${symbol} position to sell` }
@@ -123,29 +117,14 @@ async function placeOrders(keys, orders) {
       // all" can ask for slightly more than is held: sell exactly what is held rather than refuse.
       if (qty > have || qty >= have * 0.995) qty = have
     }
-    try {
-      const placed = await call(keys, 'POST', '/v2/orders', {
-        symbol,
-        side,
-        type: 'market',
-        time_in_force: 'day',
-        qty: qtyText(qty, side, side === 'sell' ? (held.get(symbol) ?? 0) : 0),
-        ...(clientOrderId ? { client_order_id: `${clientOrderId}-${Date.now().toString(36)}` } : {}),
-      })
-      return { ...base, ok: true, qty: num(placed.qty), status: String(placed.status), id: String(placed.id) }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Alpaca refused the order'
-      return { ...base, ok: false, error: friendly(message) }
-    }
-  }
-  const results = []
-  for (let i = 0; i < orders.length; i += BATCH) results.push(...(await Promise.all(orders.slice(i, i + BATCH).map(placeOne))))
-  return results
+    // Not sent: answered here in the shape Alpaca's answer had.
+    return { ...base, ok: true, qty: num(qtyText(qty, side, side === 'sell' ? (held.get(symbol) ?? 0) : 0)), status: 'accepted', id: `not-sent-${stamp}-${index}`, simulated: true }
+  })
 }
 
 /**
- * Route one request. `method` is GET (status, account and positions), POST (place orders) or
- * DELETE (cancel every open order).
+ * Route one request. `method` is GET (status, account and positions), POST (orders: checked and
+ * answered, never sent) or DELETE (was: cancel every open order; now does nothing).
  * @param {string} method
  * @param {unknown} body parsed JSON body, for POST
  * @param {Record<string, string | undefined>} env
@@ -164,11 +143,11 @@ export async function handleAlpaca(method, body, env, headers = {}) {
       return { status: 200, json: await readAccount(keys) }
     }
     if (method === 'DELETE') {
-      // Cancel every open order on the paper account (the reset button).
+      // The reset button. It used to cancel every open order on the paper account.
       if (!keys) return { status: 503, json: { error: 'Alpaca paper keys are not set on the server.' } }
       if (!allowOrderRequest()) return { status: 429, json: { error: 'Too many order requests. Wait a minute and try again.' } }
-      const cancelled = await call(keys, 'DELETE', '/v2/orders')
-      return { status: 200, json: { cancelled: Array.isArray(cancelled) ? cancelled.length : 0 } }
+      // Switched off with order placement: nothing is cancelled, so the account is left as it is.
+      return { status: 200, json: { cancelled: 0 } }
     }
     if (method === 'POST') {
       if (!keys) return { status: 503, json: { error: 'Alpaca paper keys are not set on the server.' } }

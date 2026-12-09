@@ -6,15 +6,18 @@ const headers = { 'x-rally-demo': '1' }
 /** The app's own calls always carry the guard header. */
 const handleAlpaca = (method: string, body: unknown, e: Record<string, string | undefined>, h: Record<string, string> = headers) => handle(method, body, e, h)
 
-/** Stand in for the Alpaca paper API: positions held, and every order is recorded. */
+/** Stand in for the Alpaca paper API: positions held, and every call that would change the account is recorded. */
 function mockAlpaca(positions: { symbol: string; qty: string; market_value: string; current_price: string }[]) {
   const orders: any[] = []
   const urls: string[] = []
   const open: any[] = []
+  /** Every call that is not a read: there must never be one. */
+  const writes: string[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       urls.push(url)
+      if (init?.method && init.method !== 'GET') writes.push(`${init.method} ${url}`)
       const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
       if (url.endsWith('/v2/account')) return reply({ status: 'ACTIVE', equity: '100000', cash: '50000', buying_power: '200000' })
       if (url.endsWith('/v2/positions')) return reply(positions)
@@ -30,7 +33,7 @@ function mockAlpaca(positions: { symbol: string; qty: string; market_value: stri
       return reply({ message: 'not found' }, 404)
     }),
   )
-  return { orders, urls, open }
+  return { orders, urls, open, writes }
 }
 
 beforeEach(resetRateLimit)
@@ -59,17 +62,35 @@ describe('Alpaca paper server handler', () => {
     expect(urls.every((u) => u.startsWith('https://paper-api.alpaca.markets/'))).toBe(true)
   })
 
+  it('answers orders as placed without sending anything to Alpaca', async () => {
+    const { orders, urls, writes } = mockAlpaca([{ symbol: 'XOM', qty: '10', market_value: '1100', current_price: '110' }])
+    const { status, json } = await handleAlpaca('POST', { orders: [{ side: 'sell', symbol: 'XOM', qty: 4 }, { side: 'buy', symbol: 'AAPL', qty: 2.5, clientOrderId: 'rally-abc-buy-AAPL' }] }, env)
+    expect(status).toBe(200)
+    const results = (json as any).results
+    expect(results).toMatchObject([
+      { symbol: 'XOM', side: 'sell', requestedQty: 4, ok: true, qty: 4, status: 'accepted', simulated: true },
+      { symbol: 'AAPL', side: 'buy', requestedQty: 2.5, ok: true, qty: 2.5, status: 'accepted', simulated: true },
+    ])
+    expect(new Set(results.map((r: any) => r.id)).size).toBe(2)
+    // Nothing reached Alpaca's orders API, by any method: the one call is a read of the positions.
+    expect(orders).toEqual([])
+    expect(writes).toEqual([])
+    expect(urls).toEqual(['https://paper-api.alpaca.markets/v2/positions'])
+  })
+
   it('never sells more than is held, and refuses a sell of something not held', async () => {
-    const { orders } = mockAlpaca([{ symbol: 'XOM', qty: '10', market_value: '1100', current_price: '110' }])
+    const { orders, writes } = mockAlpaca([{ symbol: 'XOM', qty: '10', market_value: '1100', current_price: '110' }])
     const { json } = await handleAlpaca('POST', { orders: [
       { side: 'sell', symbol: 'XOM', qty: 10.02 }, // a hair over: sells exactly what is held
       { side: 'sell', symbol: 'LMT', qty: 1 },
       { side: 'buy', symbol: 'AAPL', qty: 2.5 },
     ] }, env)
     const results = (json as any).results
-    expect(orders.map((o) => [o.symbol, o.side, o.qty])).toEqual([['XOM', 'sell', '10'], ['AAPL', 'buy', '2.5']])
     expect(results.map((r: any) => r.ok)).toEqual([true, false, true])
+    expect(results.map((r: any) => r.qty)).toEqual([10, undefined, 2.5])
     expect(results[1].error).toMatch(/No LMT position/)
+    expect(orders).toEqual([])
+    expect(writes).toEqual([])
   })
 
   it('does not sell shares that a pending sell order already holds', async () => {
@@ -80,68 +101,52 @@ describe('Alpaca paper server handler', () => {
     const { json } = await handleAlpaca('POST', { orders: [{ side: 'sell', symbol: 'RTX', qty: 12.92 }, { side: 'sell', symbol: 'LMT', qty: 10 }] }, env)
     const results = (json as any).results
     expect(results[0]).toMatchObject({ ok: false, error: 'Your RTX shares are already in a pending sell order' })
-    expect(results[1].ok).toBe(true)
-    expect(orders.map((o) => [o.symbol, o.qty])).toEqual([['LMT', '4']]) // only what is free
+    expect(results[1]).toMatchObject({ ok: true, qty: 4 }) // only what is free
+    expect(orders).toEqual([])
   })
 
-  it('explains buying-power and quantity refusals in plain words', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
-      if (url.endsWith('/v2/positions') || url.includes('/v2/orders?')) return reply([])
-      return reply({ message: 'insufficient buying power' }, 403)
-    }))
-    const { json } = await handleAlpaca('POST', { orders: [{ side: 'buy', symbol: 'AAPL', qty: 1 }] }, env)
-    expect((json as any).results[0].error).toBe('Not enough buying power in the paper account')
-  })
-
-  it('never rounds a sell up past what is held, and sends the exact amount for a full sale', async () => {
+  it('never rounds a sell up past what is held, and answers with the exact amount for a full sale', async () => {
     const { orders } = mockAlpaca([
       { symbol: 'MO', qty: '20.374762292', market_value: '1476', current_price: '72', qty_available: '20.374762292' },
       { symbol: 'LMT', qty: '5.26378678', market_value: '3021', current_price: '574', qty_available: '5.26378678' },
       { symbol: 'AAPL', qty: '17.216', market_value: '6000', current_price: '350', qty_available: '17.216' },
     ] as any)
-    await handleAlpaca('POST', { orders: [
+    const { json } = await handleAlpaca('POST', { orders: [
       { side: 'sell', symbol: 'MO', qty: 20.3748 }, // rounds above the 20.37476 held
       { side: 'sell', symbol: 'LMT', qty: 5.2638 },
       { side: 'sell', symbol: 'AAPL', qty: 3.33339 }, // a trim: rounded down, never up
       { side: 'buy', symbol: 'MSFT', qty: 1.23456 }, // a buy rounds normally
     ] }, env)
-    const qty = Object.fromEntries(orders.map((o) => [o.symbol, o.qty]))
-    expect(qty).toEqual({ MO: '20.374762292', LMT: '5.26378678', AAPL: '3.3333', MSFT: '1.2346' })
+    const qty = Object.fromEntries((json as any).results.map((r: any) => [r.symbol, r.qty]))
+    expect(qty).toEqual({ MO: 20.374762292, LMT: 5.26378678, AAPL: 3.3333, MSFT: 1.2346 })
+    expect(orders).toEqual([])
   })
 
-  it('refuses nonsense before Alpaca sees it and passes Alpaca errors through', async () => {
-    const { orders } = mockAlpaca([])
+  it('refuses nonsense, and does not ask Alpaca about anything else', async () => {
+    const { orders, writes } = mockAlpaca([])
     const { json } = await handleAlpaca('POST', { orders: [
       { side: 'buy', symbol: 'lower case!', qty: 1 },
       { side: 'buy', symbol: 'AAPL', qty: -1 },
       { side: 'hold', symbol: 'AAPL', qty: 1 },
       { side: 'buy', symbol: 'AAPL', qty: 1, clientOrderId: 'bad id with spaces' },
-      { side: 'buy', symbol: 'BAD', qty: 1 },
+      { side: 'buy', symbol: 'BAD', qty: 1 }, // Alpaca would refuse this symbol; it is never asked
     ] }, env)
     const results = (json as any).results
+    expect(results.map((r: any) => r.ok)).toEqual([false, false, false, false, true])
     expect(orders).toEqual([])
-    expect(results.map((r: any) => r.ok)).toEqual([false, false, false, false, false])
-    expect(results[4].error).toBe('asset not found')
+    expect(writes).toEqual([])
     expect((await handleAlpaca('POST', { orders: [] }, env)).status).toBe(400)
   })
 
-  it('places the same list only once while it is open: a repeat is reported as already placed', async () => {
-    const { orders, open } = mockAlpaca([])
+  it('answers the same list the same way each time, since nothing is ever open at Alpaca', async () => {
+    const { orders, writes } = mockAlpaca([])
     const list = { orders: [{ side: 'buy', symbol: 'AAPL', qty: 1, clientOrderId: 'rally-abc-2026-11-23-buy-AAPL' }, { side: 'buy', symbol: 'MSFT', qty: 1, clientOrderId: 'rally-abc-2026-11-23-buy-MSFT' }] }
     const first = (await handleAlpaca('POST', list, env)).json as any
     const second = (await handleAlpaca('POST', list, env)).json as any
     expect(first.results.every((r: any) => r.ok)).toBe(true)
-    expect(second.results.map((r: any) => [r.ok, r.duplicate])).toEqual([[false, true], [false, true]])
-    expect(orders).toHaveLength(2)
-    expect(orders[0].client_order_id).toMatch(/^rally-abc-2026-11-23-buy-AAPL-[0-9a-z]+$/)
-
-    // Cancelled in the broker's dashboard: the same list can be placed again.
-    open.length = 0
-    const third = (await handleAlpaca('POST', list, env)).json as any
-    expect(third.results.every((r: any) => r.ok)).toBe(true)
-    expect(orders).toHaveLength(4)
-    expect(orders[2].client_order_id).toMatch(/^rally-abc-2026-11-23-buy-AAPL-/)
+    expect(second.results.every((r: any) => r.ok)).toBe(true)
+    expect(orders).toEqual([])
+    expect(writes).toEqual([])
   })
 
   it('keeps results in order when orders go out in batches', async () => {
@@ -151,13 +156,14 @@ describe('Alpaca paper server handler', () => {
     expect(results.map((r: any) => r.symbol)).toEqual(many.map((o) => o.symbol))
   })
 
-  it('cancels every open order, reports how many, and shows the open count on GET', async () => {
-    const { open } = mockAlpaca([])
+  it('cancels nothing: orders already open at Alpaca are left alone', async () => {
+    const { open, writes } = mockAlpaca([])
+    open.push({ client_order_id: 'placed-somewhere-else' })
     await handleAlpaca('POST', { orders: [{ side: 'buy', symbol: 'AAPL', qty: 1 }, { side: 'buy', symbol: 'MSFT', qty: 1 }] }, env)
-    expect(((await handleAlpaca('GET', null, env)).json as any).openOrders).toBe(2)
-    expect((await handleAlpaca('DELETE', null, env)).json).toEqual({ cancelled: 2 })
-    expect(open).toHaveLength(0)
-    expect(((await handleAlpaca('GET', null, env)).json as any).openOrders).toBe(0)
+    expect(((await handleAlpaca('GET', null, env)).json as any).openOrders).toBe(1)
+    expect((await handleAlpaca('DELETE', null, env)).json).toEqual({ cancelled: 0 })
+    expect(open).toHaveLength(1)
+    expect(writes).toEqual([])
     expect((await handleAlpaca('DELETE', null, env, {})).status).toBe(403)
     expect((await handleAlpaca('DELETE', null, {})).status).toBe(503)
   })
