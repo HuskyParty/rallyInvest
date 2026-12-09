@@ -10,6 +10,7 @@ import Toggle from '@/components/v7/Toggle.vue'
 import { usePortfolioData } from '@/composables/usePortfolioData'
 import { useWhatIf } from '@/composables/useWhatIf'
 import { share, useLinesResult, whole } from '@/composables/useLinesResult'
+import { TAGS_STATUS } from '@/data/lines'
 import { START_USD } from '@/domain/backtest'
 import { categoriesByTicker } from '@/domain/exposure'
 import { useCatalogStore } from '@/state/catalog'
@@ -231,7 +232,7 @@ const chartSummary = computed(() =>
           <section class="card answer" :class="{ pending: whatIf.pending.value }" aria-live="polite" :aria-busy="!bt || whatIf.pending.value">
             <div class="eyebrow">
               <p class="eb">{{ eyebrow }}</p>
-              <span class="flags"><i class="dot" style="background: var(--sun); width: 6px; height: 6px" />Sample flags</span>
+              <span class="flags" :title="TAGS_STATUS.basis"><i class="dot" style="background: var(--sun); width: 6px; height: 6px" />Flags in review</span>
             </div>
             <div v-if="!bt" class="sk" style="height: 120px; width: 70%" />
             <template v-else-if="hasExclusions">
