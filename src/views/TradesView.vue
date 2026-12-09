@@ -27,7 +27,7 @@ import { cancelAlpacaOrders, loadAlpaca, placeAlpacaOrders } from '@/data/alpaca
 import { describeOrder, ordersFromTrades, pricesFromPortfolio } from '@/domain/broker'
 import { hasExclusions, planRedistribution } from '@/domain/exclusions'
 import { fundsIn, shortName } from '@/domain/portfolio'
-import { proposeTrades, tradeTotals, tradesToCsv, tradesToText } from '@/domain/trades'
+import { planTrades, tradeTotals, tradesToCsv, tradesToText, type TradePlan } from '@/domain/trades'
 import { useDemoStore } from '@/state/demo'
 import type { ProposedTrade } from '@/types'
 import { plural, usdCents } from '@/utils/format'
@@ -94,19 +94,34 @@ interface Row {
   trade: ProposedTrade
 }
 
-const proposal = computed<{ rows: Row[]; error: boolean }>(() => {
+const proposal = computed<{ rows: Row[]; unpriced: TradePlan['unpriced']; error: boolean }>(() => {
   const portfolio = demo.portfolio
-  if (!portfolio || !ready.value) return { rows: [], error: false }
+  if (!portfolio || !ready.value) return { rows: [], unpriced: [], error: false }
   try {
-    const trades = proposeTrades(portfolio, data.funds.value, data.tags.value, demo.exclusions, prices.value)
-    return { rows: trades.map((trade, i) => ({ key: `${i}:${trade.side}:${trade.ticker}`, trade })), error: false }
+    const { trades, unpriced } = planTrades(portfolio, data.funds.value, data.tags.value, demo.exclusions, prices.value)
+    return { rows: trades.map((trade, i) => ({ key: `${i}:${trade.side}:${trade.ticker}`, trade })), unpriced, error: false }
   } catch (error) {
-    // Usually a price missing for something the list must trade. Show nothing rather than a list that does not balance.
+    // Usually a price missing for something the list must sell. Show nothing rather than a list that does not balance.
     console.error('Trade list could not be worked out:', error)
-    return { rows: [], error: true }
+    return { rows: [], unpriced: [], error: true }
   }
 })
 const rows = computed(() => proposal.value.rows)
+
+// Companies the fund still lists that have no current price (often no longer traded). They are
+// left off the list and their dollars go to the other buys; the page says which ones.
+const UNPRICED_NAMED = 3
+const unpricedNote = computed(() => {
+  const missing = proposal.value.unpriced
+  if (!missing.length) return ''
+  const label = (ticker: string) => (nameOf(ticker) === ticker ? ticker : `${nameOf(ticker)} (${ticker})`)
+  const names = missing.slice(0, UNPRICED_NAMED).map((m) => label(m.ticker))
+  const more = missing.length - names.length
+  const who = more > 0 ? `${names.join(', ')} and ${plural(more, 'other')}` : names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+  const usd = usdCents(missing.reduce((sum, m) => sum + m.usd, 0))
+  const one = missing.length === 1
+  return `${who} ${one ? 'has' : 'have'} no current price, so ${one ? 'it isn’t' : 'they aren’t'} on the list. ${one ? 'Its' : 'Their'} ${usd} is spread across the other buys.`
+})
 
 // The buys that rebuild what you keep are folded into one "Your basket" row: a fund can mean
 // hundreds of them. Sells and swapped-in companies keep a row each. "Show All" opens the fold.
@@ -379,6 +394,7 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
           <i class="dot" style="background: var(--link)" />
           <span><b>Why are there buys?</b> Selling frees up money, and Rally puts it back into what you keep (or the company you swapped in), so your total stays the same and matches the What-if. Untick the buys to place only the sells; you’d then hold the proceeds as cash.</span>
         </p>
+        <p v-if="unpricedNote" class="note"><i class="dot" style="background: var(--mute)" />{{ unpricedNote }}</p>
       </div>
 
       <section class="card-pad trades">
