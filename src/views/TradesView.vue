@@ -25,13 +25,14 @@ import { brokerById } from '@/config/brokers'
 import { provider } from '@/data'
 import { cancelAlpacaOrders, loadAlpaca, placeAlpacaOrders } from '@/data/alpaca'
 import { describeOrder, ordersFromTrades, pricesFromPortfolio } from '@/domain/broker'
-import { hasExclusions } from '@/domain/exclusions'
-import { shortName } from '@/domain/portfolio'
-import { proposeTrades, tradeTotals, tradesToCsv, tradesToText } from '@/domain/trades'
+import { hasExclusions, planRedistribution } from '@/domain/exclusions'
+import { fundsIn, shortName } from '@/domain/portfolio'
+import { planTrades, tradeTotals, tradesToCsv, tradesToText, type TradePlan } from '@/domain/trades'
 import { useDemoStore } from '@/state/demo'
 import type { ProposedTrade } from '@/types'
 import { plural, usdCents } from '@/utils/format'
 import { computed, nextTick, onMounted, shallowRef, watch } from 'vue'
+import { ShoppingBasket } from '@lucide/vue'
 
 /** Sells and buys should match to within this many dollars (PRD F7). */
 const BALANCE_USD = 1
@@ -93,19 +94,73 @@ interface Row {
   trade: ProposedTrade
 }
 
-const proposal = computed<{ rows: Row[]; error: boolean }>(() => {
+const proposal = computed<{ rows: Row[]; unpriced: TradePlan['unpriced']; error: boolean }>(() => {
   const portfolio = demo.portfolio
-  if (!portfolio || !ready.value) return { rows: [], error: false }
+  if (!portfolio || !ready.value) return { rows: [], unpriced: [], error: false }
   try {
-    const trades = proposeTrades(portfolio, data.funds.value, data.tags.value, demo.exclusions, prices.value)
-    return { rows: trades.map((trade, i) => ({ key: `${i}:${trade.side}:${trade.ticker}`, trade })), error: false }
+    const { trades, unpriced } = planTrades(portfolio, data.funds.value, data.tags.value, demo.exclusions, prices.value)
+    return { rows: trades.map((trade, i) => ({ key: `${i}:${trade.side}:${trade.ticker}`, trade })), unpriced, error: false }
   } catch (error) {
-    // Usually a price missing for something the list must trade. Show nothing rather than a list that does not balance.
+    // Usually a price missing for something the list must sell. Show nothing rather than a list that does not balance.
     console.error('Trade list could not be worked out:', error)
-    return { rows: [], error: true }
+    return { rows: [], unpriced: [], error: true }
   }
 })
 const rows = computed(() => proposal.value.rows)
+
+// Companies the fund still lists that have no current price (often no longer traded). They are
+// left off the list and their dollars go to the other buys; the page says which ones.
+const UNPRICED_NAMED = 3
+const unpricedNote = computed(() => {
+  const missing = proposal.value.unpriced
+  if (!missing.length) return ''
+  const label = (ticker: string) => (nameOf(ticker) === ticker ? ticker : `${nameOf(ticker)} (${ticker})`)
+  const names = missing.slice(0, UNPRICED_NAMED).map((m) => label(m.ticker))
+  const more = missing.length - names.length
+  const who = more > 0 ? `${names.join(', ')} and ${plural(more, 'other')}` : names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+  const usd = usdCents(missing.reduce((sum, m) => sum + m.usd, 0))
+  const one = missing.length === 1
+  return `${who} ${one ? 'has' : 'have'} no current price, so ${one ? 'it isn’t' : 'they aren’t'} on the list. ${one ? 'Its' : 'Their'} ${usd} is spread across the other buys.`
+})
+
+// The buys that rebuild what you keep are folded into one "Your basket" row: a fund can mean
+// hundreds of them. Sells and swapped-in companies keep a row each. "Show All" opens the fold.
+const COLLAPSE_OVER = 4
+const isSwapIn = (row: Row) => row.trade.side === 'buy' && row.trade.reason.startsWith('Swapped in for')
+const basketBuys = computed(() => rows.value.filter((r) => r.trade.side === 'buy' && !isSwapIn(r)))
+const showBuys = shallowRef(false)
+const folded = computed(() => basketBuys.value.length > COLLAPSE_OVER && !showBuys.value)
+const shownRows = computed(() => (folded.value ? rows.value.filter((r) => r.trade.side === 'sell' || isSwapIn(r)) : rows.value))
+const basketUsd = computed(() => basketBuys.value.reduce((sum, r) => sum + r.trade.estUsd, 0))
+const basketPicked = computed(() => basketBuys.value.filter((r) => selected.value.has(r.key)).length)
+const basketSent = computed(() => basketBuys.value.filter((r) => sent.value.has(r.key)).length)
+const leftOut = computed(() => {
+  const portfolio = data.portfolio.value
+  return portfolio ? planRedistribution(data.rows.value, data.tags.value, demo.exclusions, fundsIn(portfolio, data.funds.value)).excluded.size : 0
+})
+const basketWhy = computed(() => {
+  const fund = demo.portfolio?.origin === 'fund' ? shortName(demo.portfolio) : ''
+  const what = `minus the ${leftOut.value === 1 ? 'one' : leftOut.value} you left out`
+  return fund ? `Same weights as ${fund}, ${what}` : `What you keep, ${what}`
+})
+const basketStatus = computed(() => {
+  const all = basketBuys.value.length
+  const refused = basketBuys.value.filter((r) => orderResults.value.get(r.key)?.ok === false).length
+  if (!basketSent.value) return refused ? `${refused} refused` : 'Not sent'
+  if (basketSent.value === all) return live.value ? `${all} placed` : 'Sent · simulated'
+  return `${basketSent.value} of ${all} sent${refused ? ` · ${refused} refused` : ''}`
+})
+/** Tick or untick every basket buy not yet sent. */
+function toggleBasket() {
+  const open = basketBuys.value.filter((r) => !sent.value.has(r.key))
+  const next = new Set(selected.value)
+  const allOn = open.every((r) => next.has(r.key))
+  for (const r of open) {
+    if (allOn) next.delete(r.key)
+    else next.add(r.key)
+  }
+  selected.value = next
+}
 const failed = computed(() => data.status.value === 'error' || extraFailed.value || proposal.value.error)
 const totalsOf = (list: Row[]) => tradeTotals(list.map((r) => r.trade))
 const totals = computed(() => totalsOf(rows.value))
@@ -339,6 +394,7 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
           <i class="dot" style="background: var(--link)" />
           <span><b>Why are there buys?</b> Selling frees up money, and Rally puts it back into what you keep (or the company you swapped in), so your total stays the same and matches the What-if. Untick the buys to place only the sells; you’d then hold the proceeds as cash.</span>
         </p>
+        <p v-if="unpricedNote" class="note"><i class="dot" style="background: var(--mute)" />{{ unpricedNote }}</p>
       </div>
 
       <section class="card-pad trades">
@@ -362,7 +418,8 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
           </div>
         </header>
 
-        <div class="status">
+        <!-- Nothing to say (a list with no account, before any notice): keep the live region, but take no room. -->
+        <div class="status" :class="{ 'sr-only': listOnly && !notice }">
           <span v-if="confirmation && !listOnly" class="tag"><i class="dot" style="background: var(--green)" />{{ confirmation }}</span>
           <p class="dim s" role="status">{{ notice }}</p>
           <p v-if="!listOnly && !confirmation && !notice" class="label">Nothing has been sent · you’ll review the orders before anything is placed</p>
@@ -383,16 +440,45 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.key" :class="{ sent: sent.has(row.key) }">
+            <tr v-for="row in shownRows" :key="row.key" :class="{ sent: sent.has(row.key) }">
               <td v-if="!listOnly">
                 <input type="checkbox" class="cb" :checked="selected.has(row.key)" :disabled="sent.has(row.key)" :aria-label="`Include ${row.trade.side} ${row.trade.ticker}`" @change="toggle(row)" />
               </td>
               <td><span class="side" :class="row.trade.side">{{ row.trade.side === 'sell' ? 'Sell' : 'Buy' }}</span></td>
-              <th scope="row" class="co"><span class="mono tkc">{{ row.trade.ticker }}</span><span class="nm" :title="nameOf(row.trade.ticker)">{{ nameOf(row.trade.ticker) }}</span></th>
+              <th scope="row" class="co"><span class="cw"><span class="mono tkc">{{ row.trade.ticker }}</span><span class="nm" :title="nameOf(row.trade.ticker)">{{ nameOf(row.trade.ticker) }}</span></span></th>
               <td class="num mono">{{ row.trade.shares.toFixed(4) }}</td>
               <td class="num mono">{{ usdCents(row.trade.estUsd) }}</td>
               <td class="dim why">{{ row.trade.reason }}</td>
               <td v-if="!listOnly" class="label st" :class="{ refused: orderResults.get(row.key)?.ok === false }">{{ statusOf(row) }}</td>
+            </tr>
+            <tr v-if="folded" class="basket" :class="{ sent: basketSent === basketBuys.length }">
+              <td v-if="!listOnly">
+                <input
+                  type="checkbox"
+                  class="cb"
+                  :checked="basketPicked === basketBuys.length"
+                  :indeterminate.prop="basketPicked > 0 && basketPicked < basketBuys.length"
+                  :disabled="basketSent === basketBuys.length"
+                  :aria-label="`Include the ${basketBuys.length} buys for your basket`"
+                  @change="toggleBasket"
+                />
+              </td>
+              <td><span class="side buy">Buy</span></td>
+              <th scope="row" class="co">
+                <span class="cw">
+                  <span class="bk" aria-hidden="true"><ShoppingBasket :size="18" /></span>
+                  <span class="bt"><span class="nm">Your basket</span><small class="dim">{{ plural(basketBuys.length, 'company', 'companies') }}</small></span>
+                </span>
+              </th>
+              <td class="num mono dim"><span aria-hidden="true">—</span><span class="sr-only">Varies</span></td>
+              <td class="num mono">{{ usdCents(basketUsd) }}</td>
+              <td class="dim why">{{ basketWhy }}</td>
+              <td v-if="!listOnly" class="label st">{{ basketStatus }}</td>
+            </tr>
+            <tr v-if="basketBuys.length > COLLAPSE_OVER" class="more">
+              <td :colspan="listOnly ? 5 : 7">
+                <button type="button" class="btn-link" :aria-expanded="showBuys" @click="showBuys = !showBuys">{{ showBuys ? 'Fold the Buys' : `Show All ${basketBuys.length} Buys` }}</button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -431,7 +517,7 @@ const allSent = computed(() => rows.value.length > 0 && !unsent.value.length)
         <tbody>
           <tr v-for="row in review" :key="row.key">
             <td><span class="side" :class="row.trade.side">{{ row.trade.side === 'sell' ? 'Sell' : 'Buy' }}</span></td>
-            <th scope="row" class="co"><span class="mono tkc">{{ row.trade.ticker }}</span><span class="nm" :title="nameOf(row.trade.ticker)">{{ nameOf(row.trade.ticker) }}</span></th>
+            <th scope="row" class="co"><span class="cw"><span class="mono tkc">{{ row.trade.ticker }}</span><span class="nm" :title="nameOf(row.trade.ticker)">{{ nameOf(row.trade.ticker) }}</span></span></th>
             <td class="num mono">{{ row.trade.shares.toFixed(4) }}</td>
             <td class="num mono">{{ usdCents(row.trade.estUsd) }}</td>
           </tr>
@@ -477,8 +563,14 @@ tr.sent td, tr.sent th { opacity: 0.55; }
 .side { display: inline-flex; height: 26px; align-items: center; padding: 0 10px; border-radius: 999px; font-weight: 600; font-size: 12px; }
 .side.sell { background: rgba(232, 90, 42, 0.16); color: #ff8a62; } /* lighter flare: 5.8:1 on this tint (flare itself is 3.8:1) */
 .side.buy { background: rgba(90, 107, 246, 0.18); color: var(--link); }
-.co { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.tkc { width: 52px; font-size: 12px; color: var(--cream); flex: none; }
+/* The cell stays a table cell, so its height and bottom border follow the row. The flex row lives inside. */
+.cw { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* Ticker and basket share one tile (the Figma ticker tile), so both rows line up on the same column and height. */
+.tkc, .bk { width: 52px; height: 40px; border-radius: 10px; background: #2f2c39; display: grid; place-items: center; color: var(--cream); flex: none; }
+.tkc { font-size: 11px; }
+.bt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bt small { font-size: 12px; }
+tr.more td { border-bottom: 0; padding-top: 12px; }
 .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
 .why { font-size: 13px; max-width: 320px; }
 .st { white-space: nowrap; }

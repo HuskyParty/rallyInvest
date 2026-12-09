@@ -25,6 +25,20 @@ export function signed(value: number, digits = 2): string {
 /** "1 holding" / "5 holdings" */
 export const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`
 
+// Legal suffixes people leave out when they say a company's name.
+const SUFFIX = /(?:[\s,]+(?:and|&) co\.?|[\s,]+(?:inc\.?|incorporated|corp\.?|corporation|company|companies|holdings?|group|plc|ltd\.?|limited|technologies|technology|platforms|class [a-c]))$/i
+
+/** "Palantir Technologies" → "Palantir", "Apple Inc." → "Apple": a company's name as people say it. */
+export function shortName(name: string): string {
+  let out = name.trim()
+  for (let prev = ''; prev !== out; ) {
+    prev = out
+    const next = out.replace(SUFFIX, '')
+    if (next) out = next
+  }
+  return out
+}
+
 /** "ExxonMobil, Chevron and 3 more" */
 export function listNames(names: string[], max = 2): string {
   if (names.length <= max) return names.length === 2 ? names.join(' and ') : names.join(', ')

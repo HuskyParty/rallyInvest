@@ -72,15 +72,23 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   await expect(page.locator('.holdings table')).toContainText('AAPL')
   await expect(page.locator('.holdings table')).toContainText('MSFT')
 
-  // What-if: switch Microsoft off and the back-test moves.
+  // What-if: leave Microsoft out and the answer says what it would have cost.
   await page.locator('.nav-pill').getByRole('link', { name: 'What-if' }).click()
-  await expect(page.locator('.trio dd')).toHaveCount(3)
-  await expect(page.locator('.chart-line')).toHaveCount(3)
+  await expect(page.locator('.answer')).toContainText('Nothing is left out yet.')
+  await expect(page.locator('.chart .ln')).toHaveCount(1)
   await page.getByRole('switch', { name: /Microsoft/ }).first().click()
   await expect(page.getByRole('switch', { name: /Microsoft/ }).first()).toHaveAttribute('aria-checked', 'true')
-  await expect(page.locator('.points')).not.toHaveText('0.00')
+  await expect(page.locator('.chart .ln')).toHaveCount(2)
+  await expect(page.locator('.answer .sentence')).toContainText('leaving out Microsoft')
+  await expect(page.locator('.answer .big')).not.toHaveText('0.00%')
 
-  // The cost of your values: return, volatility and worst drop side by side, one plain sentence
+  // Basket: review, then the trades behind the Plus gate, handed over as a list.
+  await page.locator('.nav-pill').getByRole('link', { name: 'Basket' }).click()
+  await expect(page.locator('.list').first()).toContainText('MSFT')
+  await page.getByRole('link', { name: 'Build My Basket' }).click()
+  await expect(page).toHaveURL(/\/basket\/review$/)
+
+  // The cost of your values, on Basket review: return, volatility and worst drop side by side, one plain sentence
   // in whichever direction the number went, and the disclosure. The test history is two years
   // long, so only the 1-year window is filled in.
   const cost = page.getByRole('region', { name: 'The cost of your values' })
@@ -93,11 +101,6 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   await expect(cost.locator('.say')).toHaveText(/^Over the past year, dropping these companies would have (cost|added) about \d+\.\d points a year\.$/)
   await expect(cost).toContainText('Past results don’t predict future returns.')
 
-  // Basket: review, then the trades behind the Plus gate, handed over as a list.
-  await page.locator('.nav-pill').getByRole('link', { name: 'Basket' }).click()
-  await expect(page.locator('.list').first()).toContainText('MSFT')
-  await page.getByRole('link', { name: 'Build My Basket' }).click()
-  await expect(page).toHaveURL(/\/basket\/review$/)
   await page.getByRole('link', { name: /See the Trades/ }).click()
   await expect(page).toHaveURL(/\/upgrade\?next=/)
   await expect(page.locator('.price').nth(1)).toHaveText('$7.99/month')

@@ -2,7 +2,7 @@ import { SeededProvider } from '@/data/seeded'
 import type { Exclusions, Portfolio, ValuesTag } from '@/types'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { lookThrough, type FundMap } from './portfolio'
-import { proposeTrades, tradeTotals, tradesToCsv, tradesToText } from './trades'
+import { planTrades, proposeTrades, tradeTotals, tradesToCsv, tradesToText } from './trades'
 
 const FEATURED = ['defense', 'fossil_fuels', 'private_prisons', 'tobacco', 'alcohol', 'gambling', 'animal_testing']
 const none: Exclusions = { categories: [], tickers: [], swaps: {} }
@@ -87,6 +87,41 @@ describe('proposeTrades on a small made-up portfolio', () => {
     // A missing price for something that is not traded does not matter.
     const { XXX: _alt, ...withoutAlt } = prices
     expect(proposeTrades(portfolio, funds, [], ex({ tickers: ['DDD'] }), withoutAlt)).toHaveLength(3)
+  })
+
+  it('leaves out a company it can’t price and spreads its dollars over the other buys', () => {
+    // AAA out: the fund is sold and BBB, CCC and DDD are bought. CCC has no price (no longer listed).
+    const { CCC: _ccc, ...withoutCcc } = prices
+    const { trades, unpriced } = planTrades(portfolio, funds, [tag('AAA', 'bad')], ex({ categories: ['bad'] }), withoutCcc)
+    expect(find(trades, 'buy', 'CCC')).toBeUndefined()
+    expect(unpriced).toHaveLength(1)
+    expect(unpriced[0].ticker).toBe('CCC')
+    expect(unpriced[0].usd).toBeCloseTo(10_000 * (0.12 / 0.7), 1)
+    // BBB ($3,000) and DDD ($1,285.71) share CCC's $1,714.29 in proportion.
+    const lift = 1 + unpriced[0].usd / (3_000 + (10_000 * (0.3 / 0.7) - 3_000))
+    expect(find(trades, 'buy', 'BBB')!.estUsd).toBeCloseTo(3_000 * lift, 1)
+    const { sellUsd, buyUsd } = tradeTotals(trades)
+    expect(Math.abs(sellUsd - buyUsd)).toBeLessThan(1)
+    // With every price there, nothing is left out.
+    expect(planTrades(portfolio, funds, [tag('AAA', 'bad')], ex({ categories: ['bad'] }), prices).unpriced).toEqual([])
+  })
+
+  it('spreads the part of a sold fund that isn’t listed as companies (cash) over the buys', () => {
+    // The fund's report lists 99% of it; the last 1% ($60 of the $6,000 position) is cash.
+    const listed: FundMap = { FUND: funds.FUND.map((c) => ({ ...c, weight: c.weight * 0.99 })) }
+    const trades = proposeTrades(portfolio, listed, [tag('AAA', 'bad')], ex({ categories: ['bad'] }), prices)
+    const { sellUsd, buyUsd } = tradeTotals(trades)
+    expect(sellUsd).toBe(6_000) // the whole fund
+    expect(Math.abs(sellUsd - buyUsd)).toBeLessThan(1)
+    // A report that lists only half the fund is too partial to rebuild from: that half stays cash.
+    const half: FundMap = { FUND: funds.FUND.map((c) => ({ ...c, weight: c.weight * 0.5 })) }
+    const partial = tradeTotals(proposeTrades(portfolio, half, [tag('AAA', 'bad')], ex({ categories: ['bad'] }), prices))
+    expect(partial.sellUsd - partial.buyUsd).toBeGreaterThan(2_000)
+  })
+
+  it('still refuses a list when a swapped-in company has no price', () => {
+    const { XXX: _alt, ...withoutAlt } = prices
+    expect(() => proposeTrades(portfolio, funds, [], ex({ tickers: ['DDD'], swaps: { DDD: 'XXX' } }), withoutAlt)).toThrow('No price for XXX')
   })
 
   it('ignores a swap into the fund itself', () => {

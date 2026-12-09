@@ -1,6 +1,6 @@
 import type { BacktestResult } from '@/types'
 import { describe, expect, it } from 'vitest'
-import { allPeriods, costSentence, periodStats, seriesStats } from './performance'
+import { allPeriods, costSentence, lastYears, periodStats, seriesStats } from './performance'
 
 /** One date per trading-ish day (every calendar day, for simplicity), `days` long, ending 2026-11-27. */
 function dailyDates(days: number): string[] {
@@ -89,5 +89,23 @@ describe('costSentence', () => {
   })
   it('never words it as advice or a promise', () => {
     for (const pts of [-2, -0.01, 0.4]) expect(costSentence(period(5, pts))).not.toMatch(/will|should|recommend|guarantee|better|beat/i)
+  })
+})
+
+describe('lastYears', () => {
+  it('cuts the back-test to its last years and starts every line at the given amount', () => {
+    const dates = dailyDates(5 * 365 + 2)
+    const r = result(dates, compound(dates.length, 0.0003), compound(dates.length, 0.0002))
+    const w = lastYears(r, 3, 10_000)!
+    expect(Date.parse(w.dates.at(-1)!) - Date.parse(w.dates[0])).toBeLessThanOrEqual(3 * 365.25 * 864e5)
+    expect(w.dates.at(-1)).toBe(dates.at(-1))
+    expect(w.original[0]).toBe(10_000)
+    expect(w.filtered[0]).toBe(10_000)
+    expect(w.annualizedPct.filtered - w.annualizedPct.original).toBeCloseTo(periodStats(r, 3)!.differencePts, 9)
+  })
+
+  it('gives null when the history is shorter than the window', () => {
+    const dates = dailyDates(400)
+    expect(lastYears(result(dates, compound(400, 0.0003), compound(400, 0.0002)), 3, 10_000)).toBeNull()
   })
 })

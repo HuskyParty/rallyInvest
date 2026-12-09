@@ -31,9 +31,9 @@ export const FUNDS = [
 
 // Sample result for VOO: 13% of the fund crosses the demo user's lines.
 export const RECEIPT_ROWS = [
-  { label: 'Data privacy', sub: 'Microsoft · 4.0%', pct: 4 },
+  { label: 'Military & defense', sub: 'Broadcom · 2.6%', pct: 2.6 },
   { label: 'Environment & climate', sub: 'ExxonMobil · 3.0%', pct: 3 },
-  { label: 'Other lines', sub: '3 more companies · 6.0%', pct: 6 },
+  { label: 'Other lines', sub: '5 more companies · 7.4%', pct: 7.4 },
 ]
 
 export const money = (n) => '$' + Math.round(n).toLocaleString('en-US')
@@ -42,8 +42,8 @@ export const TICKER = [
   { tk: 'LMT', what: 'Federal contract', src: 'USAspending.gov', color: 'var(--flare)' },
   { tk: 'XOM', what: 'Enforcement case', src: 'EPA ECHO', color: 'var(--sun)' },
   { tk: 'TSN', what: 'Workplace inspection', src: 'OSHA', color: 'var(--signal)' },
-  { tk: 'META', what: 'Consent order', src: 'Federal Register', color: 'var(--pink)' },
-  { tk: 'MSFT', what: 'PAC filing', src: 'FEC', color: 'var(--cream)' },
+  { tk: 'UBER', what: 'Consent order', src: 'Federal Register', color: 'var(--pink)' },
+  { tk: 'UNH', what: 'PAC filing', src: 'FEC', color: 'var(--cream)' },
   { tk: 'PLTR', what: 'Federal contract', src: 'USAspending.gov', color: 'var(--violet)' },
   { tk: 'RTX', what: 'Federal contract', src: 'USAspending.gov', color: 'var(--flare)' },
   { tk: 'CVX', what: 'Annual report', src: 'SEC EDGAR', color: 'var(--sun)' },
@@ -68,17 +68,17 @@ export const EXPLORE_ROWS = [
   { name: 'Animal welfare', mine: false, v: ['6.2', '5.9', '7.4', '4.0', '6.8', '4.4', '6.4'] },
 ]
 
-// What-if: sample VOO holdings that cross the demo user's lines. Weights add up to the 13% on the receipt.
+// What-if: sample VOO holdings that cross the demo user's lines, each with its share of VOO.
 // `impact` is how much excluding the company would have moved the 5-year back-test, in points a year.
 export const WHATIF_COMPANIES = [
-  { tk: 'MSFT', name: 'Microsoft', line: 'privacy', sector: 'tech', w: 4.0, impact: -0.35 },
+  { tk: 'AVGO', name: 'Broadcom', line: 'military', sector: 'tech', w: 2.6, impact: -0.52 },
   { tk: 'XOM', name: 'ExxonMobil', line: 'environment', sector: 'energy', w: 3.0, impact: -0.4 },
-  { tk: 'AMZN', name: 'Amazon', line: 'labor', sector: 'consumer', w: 1.5, impact: -0.12 },
+  { tk: 'MU', name: 'Micron', line: 'military', sector: 'tech', w: 0.4, impact: -0.09 },
   { tk: 'LMT', name: 'Lockheed Martin', line: 'military', sector: 'industrials', w: 1.2, impact: 0.05 },
   { tk: 'RTX', name: 'RTX Corporation', line: 'military', sector: 'industrials', w: 1.0, impact: -0.04 },
   { tk: 'GD', name: 'General Dynamics', line: 'military', sector: 'industrials', w: 0.9, impact: 0.02 },
   { tk: 'MSI', name: 'Motorola Solutions', line: 'human_rights', sector: 'tech', w: 0.8, impact: -0.03 },
-  { tk: 'PLTR', name: 'Palantir Technologies', line: 'human_rights', sector: 'tech', w: 0.6, impact: -0.18 },
+  { tk: 'PLTR', name: 'Palantir Technologies', line: 'human_rights', sector: 'tech', w: 2.0, impact: -0.25 },
 ]
 
 // Same-sector holdings with nothing on the demo user's lines. Options, not recommendations.
