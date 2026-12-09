@@ -20,7 +20,7 @@ import type {
   ValuesTag,
 } from '@/types'
 import { AlpacaMarketDataClient, type AlpacaAsset, type MarketDataReader, type SecurityProfile } from './alpaca-client'
-import { lineCategories, lineTags, SAMPLE_ALERTS } from './lines'
+import { lineCategories, lineTags, minorTies, SAMPLE_ALERTS } from './lines'
 import type { DataProvider } from './provider'
 
 const SAMPLE_TICKERS = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'XOM', 'TSLA', 'COST', 'LMT', 'DIS', 'JPM', 'MO']
@@ -119,6 +119,10 @@ export class AlpacaProvider implements DataProvider {
   /** Which lines each company crosses: AI-researched tags with sources (src/data/lines.ts), generated before the demo, not live. */
   async getTags(tickers: string[]): Promise<ValuesTag[]> {
     return lineTags(tickers)
+  }
+
+  async getMinorTies(tickers: string[]): Promise<ValuesTag[]> {
+    return minorTies(tickers)
   }
 
   /** Up to three companies in the same TickerInside sector that cross none of the excluded lines. */

@@ -11,7 +11,10 @@ export interface DataProvider {
   /** A fund-origin portfolio with dated TickerInside constituent weights. */
   getFund(ticker: string): Promise<Portfolio | null>
   getSamplePortfolio(id: 'sample' | 'connected'): Promise<Portfolio>
+  /** Only the tags that count as crossing a line (see crossesLine in src/domain/exposure.ts). */
   getTags(tickers: string[]): Promise<ValuesTag[]>
+  /** Weaker ties, for showing in a company's detail. They never count as crossing a line. */
+  getMinorTies(tickers: string[]): Promise<ValuesTag[]>
   getAlternatives(ticker: string, excluded: CategoryId[]): Promise<Security[]>
   getBacktest(portfolio: Portfolio, exclusions: Exclusions): Promise<BacktestResult>
   getAlerts(): Promise<Alert[]>

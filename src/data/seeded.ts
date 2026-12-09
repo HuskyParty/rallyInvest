@@ -5,6 +5,7 @@
 // This is the only module that imports seed files. It may call domain functions (the back-test
 // math); the domain never imports from here.
 import { backtestPortfolio } from '@/domain/backtest'
+import { splitByStrength } from '@/domain/exposure'
 import type { FundMap } from '@/domain/portfolio'
 import type { Alert, BacktestResult, Category, CategoryId, Exclusions, Holding, Portfolio, Security, ValuesTag } from '@/types'
 import { DEFAULT_PORTFOLIO_USD } from '@/config/defaults'
@@ -40,7 +41,9 @@ export class SeededProvider {
   private readonly securities: SeedSecurity[]
   private readonly byTicker: Map<string, SeedSecurity>
   private readonly funds: Record<string, { name: string; holdings: { ticker: string; weight: number }[] }>
+  /** Only tags that count as crossing a line; the weaker ones are in minorTies. */
   private readonly tags: ValuesTag[]
+  private readonly minorTies: ValuesTag[]
   private readonly categories: Category[]
   private prices: Promise<PriceHistory> | null = null
 
@@ -60,8 +63,10 @@ export class SeededProvider {
     ]
     // Values tags come from the tags file. Sector membership is a tag too, so a sector works
     // as a category exactly like the featured seven.
+    const split = splitByStrength(tagsFile.tags as ValuesTag[])
+    this.minorTies = split.minor
     this.tags = [
-      ...(tagsFile.tags as ValuesTag[]),
+      ...split.crossing,
       ...stocks.map(
         (s): ValuesTag => ({
           ticker: s.ticker,
@@ -141,6 +146,11 @@ export class SeededProvider {
   getTags(tickers: string[]): Promise<ValuesTag[]> {
     const wanted = new Set(tickers.map((t) => t.toUpperCase()))
     return this.wait(this.tags.filter((tag) => wanted.has(tag.ticker)).map((tag) => ({ ...tag })))
+  }
+
+  getMinorTies(tickers: string[]): Promise<ValuesTag[]> {
+    const wanted = new Set(tickers.map((t) => t.toUpperCase()))
+    return this.wait(this.minorTies.filter((tag) => wanted.has(tag.ticker)).map((tag) => ({ ...tag })))
   }
 
   getAlternatives(ticker: string, excluded: CategoryId[]): Promise<Security[]> {

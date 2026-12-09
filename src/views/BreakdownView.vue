@@ -65,9 +65,15 @@ const toggleGroup = (t: string) => {
 // Why a company is flagged: its tags on your lines, each with a source.
 const company = computed(() => (route.query.company ? String(route.query.company) : null))
 const companyTags = computed(() => (company.value ? data.tags.value.filter((t) => t.ticker === company.value && data.selectedIds.value.includes(t.category)) : []))
-const companyRow = computed(() => r.companies.value.find((c) => c.ticker === company.value))
+/** Weaker ties on your lines: shown with their source, but they don't count as crossing a line. */
+const minorLines = computed(() => categoriesByTicker(data.minorTies.value, data.selectedIds.value))
+const companyMinor = computed(() => (company.value ? data.minorTies.value.filter((t) => t.ticker === company.value && data.selectedIds.value.includes(t.category)) : []))
+const companyRow = computed(() => {
+  const row = data.rows.value.find((c) => c.ticker === company.value)
+  return row && (companyTags.value.length || companyMinor.value.length) ? { name: data.nameOf(row.ticker), weight: row.weight } : undefined
+})
 const closeWhy = () => router.replace('/breakdown')
-const strengthLabel = ['', 'Minor', 'Moderate', 'Major']
+const strengthLabel = ['', 'Minor tie', 'Moderate', 'Major']
 </script>
 
 <template>
@@ -178,6 +184,7 @@ const strengthLabel = ['', 'Minor', 'Moderate', 'Major']
                 <td>{{ data.nameOf(c.ticker) }}</td>
                 <td>
                   <span v-for="l in flaggedLines.get(c.ticker) ?? []" :key="l" class="lt"><i class="dot" :style="{ background: catalog.color(l) }" />{{ catalog.label(l) }}</span>
+                  <RouterLink v-if="minorLines.has(c.ticker)" :to="`/breakdown?company=${c.ticker}`" class="lt minor-link">{{ plural(minorLines.get(c.ticker)!.length, 'minor tie', 'minor ties') }}</RouterLink>
                 </td>
                 <td class="num mono">{{ share(c.weight * g.weight, 2) }}</td>
                 <td class="num mono">{{ whole(c.weight * g.valueUsd) }}</td>
@@ -191,6 +198,7 @@ const strengthLabel = ['', 'Minor', 'Moderate', 'Major']
               <td>{{ data.nameOf(g.ticker) }}</td>
               <td>
                 <span v-for="l in flaggedLines.get(g.ticker) ?? []" :key="l" class="lt"><i class="dot" :style="{ background: catalog.color(l) }" />{{ catalog.label(l) }}</span>
+                  <RouterLink v-if="minorLines.has(g.ticker)" :to="`/breakdown?company=${g.ticker}`" class="lt minor-link">{{ plural(minorLines.get(g.ticker)!.length, 'minor tie', 'minor ties') }}</RouterLink>
               </td>
               <td class="num mono">{{ share(g.weight, 2) }}</td>
               <td class="num mono">{{ whole(g.valueUsd) }}</td>
@@ -207,7 +215,7 @@ const strengthLabel = ['', 'Minor', 'Moderate', 'Major']
     </template>
   </AppShell>
 
-  <Modal v-if="company && companyRow" :title="`Why ${companyRow.name} is flagged`" @close="closeWhy">
+  <Modal v-if="company && companyRow" :title="companyTags.length ? `Why ${companyRow.name} is flagged` : `${companyRow.name}: minor ties only`" @close="closeWhy">
     <p class="dim why-sub">{{ share(companyRow.weight, 2) }} of {{ r.fund.value }} · {{ money(companyRow.weight * 100) }} of every $100</p>
     <div class="list">
       <div v-for="t in companyTags" :key="t.category" class="why">
@@ -216,7 +224,17 @@ const strengthLabel = ['', 'Minor', 'Moderate', 'Major']
         <a :href="t.sourceUrl" target="_blank" rel="noopener noreferrer" class="ws">{{ sourceName(t.sourceUrl) }} <ExternalLink :size="12" /></a>
       </div>
     </div>
-    <RouterLink to="/whatif" class="btn btn-primary btn-block">See It in What-if</RouterLink>
+    <template v-if="companyMinor.length">
+      <p class="caption minor-note">{{ companyTags.length ? 'Minor ties' : 'Nothing here crosses your lines' }}. A minor tie is a weak link to one of your lines. It’s shown with its source, but it doesn’t count toward crossing a line.</p>
+      <div class="list">
+        <div v-for="t in companyMinor" :key="t.category" class="why minor">
+          <p class="wl"><i class="dot" :style="{ background: catalog.color(t.category) }" />{{ catalog.label(t.category) }}<span class="label">{{ strengthLabel[t.strength] }}</span></p>
+          <p class="wr">{{ t.reason }}</p>
+          <a :href="t.sourceUrl" target="_blank" rel="noopener noreferrer" class="ws">{{ sourceName(t.sourceUrl) }} <ExternalLink :size="12" /></a>
+        </div>
+      </div>
+    </template>
+    <RouterLink v-if="companyTags.length" to="/whatif" class="btn btn-primary btn-block">See It in What-if</RouterLink>
     <p class="caption">AI-researched and still being reviewed. Open the source to check it yourself.</p>
   </Modal>
 </template>
@@ -264,6 +282,10 @@ td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle
 .why-sub { font-size: 14px; }
 .why { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--line); }
 .why:last-child { border-bottom: 0; }
+.minor-note { margin-top: 4px; }
+.why.minor .wl { font-weight: 500; color: var(--dim); }
+.minor-link { color: var(--mute); text-decoration: underline; text-underline-offset: 3px; }
+.minor-link:hover { color: var(--link); }
 .wl { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; color: var(--white); }
 .wl .label { margin-left: auto; }
 .wr { font-size: 15px; color: var(--dim); line-height: 1.45; }

@@ -4,6 +4,7 @@
 // They are still being reviewed by the team (docs/tags-review.csv). Do not edit the JSON by hand;
 // remove a tag through scripts/data/line_tag_removed.json and run the script with --export.
 import generated from './generated/line-tags.json'
+import { splitByStrength } from '@/domain/exposure'
 import type { Alert, Category, CategoryId, ValuesTag } from '@/types'
 
 export interface Line {
@@ -45,15 +46,30 @@ const TAGS: ValuesTag[] = generated.tags.flatMap((t) =>
     ? [{ ticker: t.ticker, category: t.category as CategoryId, strength: t.strength as 1 | 2 | 3, reason: t.reason, sourceUrl: t.sourceUrl }]
     : [],
 )
-const TAGS_BY_TICKER = new Map<string, ValuesTag[]>()
-for (const tag of TAGS) TAGS_BY_TICKER.set(tag.ticker, [...(TAGS_BY_TICKER.get(tag.ticker) ?? []), tag])
+const byTicker = (tags: ValuesTag[]) => {
+  const map = new Map<string, ValuesTag[]>()
+  for (const tag of tags) map.set(tag.ticker, [...(map.get(tag.ticker) ?? []), tag])
+  return map
+}
+const SPLIT = splitByStrength(TAGS)
+const CROSSING_BY_TICKER = byTicker(SPLIT.crossing)
+const MINOR_BY_TICKER = byTicker(SPLIT.minor)
+const pick = (map: Map<string, ValuesTag[]>, tickers: string[]) => [...new Set(tickers.map((t) => t.toUpperCase()))].flatMap((ticker) => map.get(ticker) ?? [])
 
 /** Companies that were researched. A company outside this list is never flagged. */
 export const RESEARCHED_TICKERS: readonly string[] = generated.researched
 
-/** The line tags for the given tickers (each company may cross more than one line). */
+/**
+ * The tags that count as crossing a line for the given tickers (each company may cross more than
+ * one line). Minor ties are left out by the shared rule in src/domain/exposure.ts.
+ */
 export function lineTags(tickers: string[]): ValuesTag[] {
-  return [...new Set(tickers.map((t) => t.toUpperCase()))].flatMap((ticker) => TAGS_BY_TICKER.get(ticker) ?? [])
+  return pick(CROSSING_BY_TICKER, tickers)
+}
+
+/** The minor ties for the given tickers: shown with their source, never counted as crossing a line. */
+export function minorTies(tickers: string[]): ValuesTag[] {
+  return pick(MINOR_BY_TICKER, tickers)
 }
 
 // Publishers a reader will recognise, by site. Anything else is shown by its site name.
