@@ -109,7 +109,7 @@ export const useDemoStore = defineStore('demo', () => {
   /** The holdings come from a real paper-trading account. */
   const isLive = computed(() => portfolio.value?.live === true)
   /** What to call the data in a page eyebrow */
-  const dataLabel = computed(() => (isLive.value ? 'live paper positions · dated sector lines' : 'live market data'))
+  const dataLabel = computed(() => (isLive.value ? 'Live positions · Values tags researched with sources' : 'live market data'))
 
   const snapshot = (): DemoState => ({
     plan: plan.value,

@@ -25,6 +25,22 @@ export function signed(value: number, digits = 2): string {
 /** "1 holding" / "5 holdings" */
 export const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`
 
+/** "−0.56%" or "+0.75%": always signed, with a real minus sign, so a cost never reads as a gain. */
+export const signedPct = (value: number, digits = 2) => `${signed(value, digits)}%`
+
+// Legal and listing words people leave out when they say a company's name.
+const NAME_SUFFIX = /[\s,]+(?:(?:and|&) co\.?|inc\.?|incorporated|corp\.?|corporation|company|co\.?|holdings?|group|plc|ltd\.?|limited|technologies|technology|platforms|common stock|ordinary shares|class [a-c](?: common stock)?)$/i
+
+/** "Palantir Technologies Inc." → "Palantir": a company's name the way people say it. Never empty. */
+export function companyShortName(name: string): string {
+  let out = name.trim()
+  for (;;) {
+    const next = out.replace(NAME_SUFFIX, '').trim()
+    if (!next || next === out) return out
+    out = next
+  }
+}
+
 /** "ExxonMobil, Chevron and 3 more" */
 export function listNames(names: string[], max = 2): string {
   if (names.length <= max) return names.length === 2 ? names.join(' and ') : names.join(', ')
