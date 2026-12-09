@@ -22,6 +22,9 @@ const catalog = useCatalogStore()
 const data = usePortfolioData()
 const r = useLinesResult(data)
 
+/** What is being shown and where it comes from. The full name is left out when it is the same as the short one (a connected account). */
+const sourceLine = computed(() => [...new Set([r.fund.value, data.portfolio.value?.name])].filter(Boolean).concat(demo.dataLabel).join(' · '))
+
 const tab = ref<'companies' | 'lines'>('companies')
 const lineLabels = (ids: string[]) => ids.map((id) => catalog.label(id)).join(', ')
 const excludedNote = (ticker: string, lines: string[]) =>
@@ -99,7 +102,7 @@ const strengthLabel = ['', 'Minor tie', 'Moderate', 'Major']
     <template v-else>
       <div class="grid">
         <div class="col">
-          <p class="label">{{ r.fund.value }} · {{ data.portfolio.value?.name }} · {{ demo.dataLabel }}</p>
+          <p class="label">{{ sourceLine }}</p>
           <p class="display big">{{ bigPct(r.flagged.value.share) }}</p>
           <p class="lead">of your money in {{ r.fund.value }} crosses your lines.</p>
           <p class="dim s">
