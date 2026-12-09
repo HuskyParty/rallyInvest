@@ -44,6 +44,20 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   await expect(page.locator('.holdings')).toContainText('2026-11-19')
   await expect(page.locator('.holdings')).toContainText('TickerInside')
 
+  // Nvidia's ties are all minor: it is not in "Who crosses your lines", and its detail says why.
+  await expect(page.locator('.col .list')).not.toContainText('NVDA')
+  await expect(page.locator('.col .list')).toContainText('MSFT')
+  const nvda = page.locator('.holdings tbody tr', { hasText: 'NVDA' })
+  await nvda.getByRole('link', { name: '1 minor tie' }).click()
+  const why = page.getByRole('dialog')
+  await expect(why).toContainText('minor ties only')
+  await expect(why.locator('.why.minor')).toHaveCount(1)
+  await expect(why.locator('.why.minor')).toContainText('Military & defense')
+  await expect(why.locator('.why.minor')).toContainText('Minor tie')
+  await expect(why).toContainText('doesn’t count toward crossing a line')
+  await expect(why.locator('.why.minor a')).toHaveAttribute('href', /^https?:/)
+  await page.goto('/breakdown')
+
   // A ticker list: two companies held directly, no fund rows.
   await page.goto('/check')
   await input.fill('AAPL, MSFT')

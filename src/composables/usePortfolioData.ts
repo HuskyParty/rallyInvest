@@ -15,7 +15,10 @@ export interface PortfolioDetails {
   funds: FundMap
   fundSources: Map<string, FundConstituents>
   securities: Map<string, Security>
+  /** Tags that count as crossing a line. Every count is made from these. */
   tags: ValuesTag[]
+  /** Weaker ties: shown in a company's detail, never counted. */
+  minorTies: ValuesTag[]
 }
 
 /** Fetch what a portfolio needs: the funds it holds, then details and tags for every company. */
@@ -40,14 +43,15 @@ export async function loadPortfolioDetails(portfolio: Portfolio): Promise<Portfo
   )
   const companies = lookThrough(portfolio, funds).map((row) => row.ticker)
   const positions = portfolio.origin === 'fund' ? [portfolio.id] : portfolio.holdings.map((h) => h.ticker)
-  const [positionSecurities, companySecurities, tags] = await Promise.all([
+  const [positionSecurities, companySecurities, tags, minorTies] = await Promise.all([
     held.length ? Promise.resolve(held) : provider.getSecurities(positions),
     provider.getSecurityMetadata(companies),
     provider.getTags(companies),
+    provider.getMinorTies(companies),
   ])
   const securities = new Map(companySecurities.map((security) => [security.ticker, security]))
   for (const security of positionSecurities) securities.set(security.ticker, security)
-  return { funds, fundSources, securities, tags }
+  return { funds, fundSources, securities, tags, minorTies }
 }
 
 export type PortfolioData = ReturnType<typeof usePortfolioData>
@@ -57,7 +61,7 @@ export function usePortfolioData() {
   const catalog = useCatalogStore()
 
   const status = ref<LoadStatus>('idle')
-  const details = shallowRef<PortfolioDetails>({ funds: {}, fundSources: new Map(), securities: new Map(), tags: [] })
+  const details = shallowRef<PortfolioDetails>({ funds: {}, fundSources: new Map(), securities: new Map(), tags: [], minorTies: [] })
   let request = 0
 
   async function load() {
@@ -84,6 +88,7 @@ export function usePortfolioData() {
   const portfolio = computed(() => demo.portfolio)
   const rows = computed(() => (demo.portfolio && status.value === 'ready' ? lookThrough(demo.portfolio, details.value.funds) : []))
   const tags = computed(() => details.value.tags)
+  const minorTies = computed(() => details.value.minorTies)
   const funds = computed(() => details.value.funds)
   const fundSources = computed(() => details.value.fundSources)
   const securities = computed(() => details.value.securities)
@@ -95,5 +100,5 @@ export function usePortfolioData() {
 
   const nameOf = (ticker: string) => securities.value.get(ticker)?.name ?? ticker
 
-  return { status, portfolio, rows, tags, funds, fundSources, securities, selectedIds, exposures, flagged, largest, nameOf, reload: load }
+  return { status, portfolio, rows, tags, minorTies, funds, fundSources, securities, selectedIds, exposures, flagged, largest, nameOf, reload: load }
 }

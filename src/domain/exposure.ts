@@ -1,7 +1,24 @@
 // Values exposure: how many dollars of a portfolio sit in holdings tagged in each category.
 // Exposure is the FULL position value of every tagged holding (not scaled by tag strength).
+// Tags weaker than MIN_CROSSING_STRENGTH never reach these functions: see crossesLine below.
 import type { CategoryId, ValuesTag } from '@/types'
 import type { CompanyRow } from './portfolio'
+
+/**
+ * The one rule for whether a tag counts as crossing a line. Strength runs 1 (minor) to 3 (major);
+ * the weakest level is a minor tie and does not count. Every count in the app starts from tags
+ * that passed this rule (the data providers apply it), so every page agrees.
+ */
+export const MIN_CROSSING_STRENGTH = 2
+export const crossesLine = (tag: Pick<ValuesTag, 'strength'>): boolean => tag.strength >= MIN_CROSSING_STRENGTH
+
+/** Split tags into the ones that cross a line and the minor ties that are shown but never counted. */
+export function splitByStrength<T extends Pick<ValuesTag, 'strength'>>(tags: T[]): { crossing: T[]; minor: T[] } {
+  const crossing: T[] = []
+  const minor: T[] = []
+  for (const tag of tags) (crossesLine(tag) ? crossing : minor).push(tag)
+  return { crossing, minor }
+}
 
 export interface Contributor {
   ticker: string

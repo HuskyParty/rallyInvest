@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LINE_IDS, LINES, RESEARCHED_TICKERS, SAMPLE_ALERTS, TAGS_STATUS, lineCategories, lineTags, sourceName } from './lines'
+import { LINE_IDS, LINES, RESEARCHED_TICKERS, SAMPLE_ALERTS, TAGS_STATUS, lineCategories, lineTags, minorTies, sourceName } from './lines'
 
 describe('lines', () => {
   it('lists the nine survey lines, five picked by default, each with a one-line description', () => {
@@ -33,7 +33,7 @@ describe('lines', () => {
   })
 
   it('has only well-formed tags: a known line, a strength, a reason and a source page', () => {
-    const all = lineTags([...RESEARCHED_TICKERS])
+    const all = [...lineTags([...RESEARCHED_TICKERS]), ...minorTies([...RESEARCHED_TICKERS])]
     expect(all.length).toBeGreaterThan(0)
     for (const t of all) {
       expect(LINE_IDS).toContain(t.category)
@@ -44,6 +44,28 @@ describe('lines', () => {
       // A page about the company, not a portal home page.
       expect(url.pathname.length + url.search.length).toBeGreaterThan(1)
     }
+  })
+
+  it('counts only moderate and major ties as crossing a line, and keeps the minor ties apart', () => {
+    const all = [...RESEARCHED_TICKERS]
+    expect(lineTags(all).length).toBeGreaterThan(0)
+    expect(lineTags(all).every((t) => t.strength >= 2)).toBe(true)
+    expect(minorTies(all).length).toBeGreaterThan(0)
+    expect(minorTies(all).every((t) => t.strength === 1)).toBe(true)
+    const key = (t: { ticker: string; category: string }) => `${t.ticker}|${t.category}`
+    const crossing = new Set(lineTags(all).map(key))
+    expect(minorTies(all).some((t) => crossing.has(key(t)))).toBe(false)
+  })
+
+  it('keeps Apple and Nvidia off Military & defense, and Lockheed Martin on it', () => {
+    const military = (ticker: string) => lineTags([ticker]).some((t) => t.category === 'military')
+    expect(military('AAPL')).toBe(false)
+    expect(military('NVDA')).toBe(false)
+    expect(military('LMT')).toBe(true)
+    expect(minorTies(['AAPL']).some((t) => t.category === 'military')).toBe(true)
+    // Nvidia's only ties are minor, so it crosses no line at all.
+    expect(lineTags(['NVDA'])).toEqual([])
+    expect(minorTies(['nvda']).map((t) => t.category).sort()).toEqual(['military', 'political'])
   })
 
   it('tags only companies that were researched', () => {

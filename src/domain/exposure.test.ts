@@ -2,7 +2,7 @@ import { SeededProvider } from '@/data/seeded'
 import fundsFile from '@/data/seed/generated/funds.json'
 import type { Portfolio, ValuesTag } from '@/types'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { categoriesByTicker, exposureByCategory, largestExposure, totalFlagged } from './exposure'
+import { MIN_CROSSING_STRENGTH, categoriesByTicker, crossesLine, exposureByCategory, largestExposure, splitByStrength, totalFlagged } from './exposure'
 import { lookThrough, type CompanyRow } from './portfolio'
 
 const FEATURED = ['defense', 'fossil_fuels', 'private_prisons', 'tobacco', 'alcohol', 'gambling', 'animal_testing']
@@ -106,5 +106,36 @@ describe('exposure rules', () => {
     expect(none).toEqual({ category: 'z', usd: 0, share: 0, count: 0, top: [] })
     expect(largestExposure([none])).toBeNull()
     expect(exposureByCategory([], tags, ['x'])[0].share).toBe(0)
+  })
+})
+
+describe('the rule for crossing a line', () => {
+  const tag = (ticker: string, category: string, strength: 1 | 2 | 3): ValuesTag => ({ ticker, category, strength, reason: 'A reason.', sourceUrl: 'https://example.com/a' })
+
+  it('counts moderate and major ties, and leaves out the weakest level', () => {
+    expect(MIN_CROSSING_STRENGTH).toBe(2)
+    expect(crossesLine(tag('A', 'military', 1))).toBe(false)
+    expect(crossesLine(tag('A', 'military', 2))).toBe(true)
+    expect(crossesLine(tag('A', 'military', 3))).toBe(true)
+  })
+
+  it('splits tags into the ones that cross a line and the minor ties, keeping their order', () => {
+    const tags = [tag('A', 'military', 1), tag('B', 'military', 3), tag('A', 'privacy', 2), tag('C', 'labor', 1)]
+    const { crossing, minor } = splitByStrength(tags)
+    expect(crossing.map((t) => `${t.ticker}|${t.category}`)).toEqual(['B|military', 'A|privacy'])
+    expect(minor.map((t) => `${t.ticker}|${t.category}`)).toEqual(['A|military', 'C|labor'])
+  })
+
+  it('does not flag a company whose only ties are minor', () => {
+    const rows: CompanyRow[] = [
+      { ticker: 'A', weight: 0.6, valueUsd: 600, slices: [] },
+      { ticker: 'B', weight: 0.4, valueUsd: 400, slices: [] },
+    ]
+    const { crossing } = splitByStrength([tag('A', 'military', 1), tag('B', 'military', 3)])
+    const total = totalFlagged(rows, crossing, ['military'])
+    expect(total.tickers).toEqual(['B'])
+    expect(total.usd).toBe(400)
+    expect(exposureByCategory(rows, crossing, ['military'])[0].count).toBe(1)
+    expect(categoriesByTicker(crossing, ['military']).has('A')).toBe(false)
   })
 })
