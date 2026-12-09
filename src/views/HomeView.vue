@@ -7,7 +7,7 @@ import DotGrid from '@/components/v7/DotGrid.vue'
 import Row from '@/components/v7/Row.vue'
 import Receipt from '@/components/v7/Receipt.vue'
 import { usePortfolioData } from '@/composables/usePortfolioData'
-import { bigPct, money, share, useLinesResult, whole } from '@/composables/useLinesResult'
+import { bigPct, share, useLinesResult, whole } from '@/composables/useLinesResult'
 import { useAlertsStore } from '@/state/alerts'
 import { useCatalogStore } from '@/state/catalog'
 import { useDemoStore } from '@/state/demo'
@@ -132,7 +132,6 @@ const lineLabels = (ids: string[]) => ids.map((id) => catalog.label(id)).join(',
             :sub="lineLabels(c.lines)"
             :dot="catalog.color(c.lines[0])"
             :right="share(c.weight)"
-            :right-sub="`${money(c.weight * 100)} per $100`"
             icon="chev"
             to="/breakdown"
           />
