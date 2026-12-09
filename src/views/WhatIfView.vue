@@ -5,7 +5,6 @@
 // Laid out from Figma "8 · What-if redesign (Dec 8)", frames 432:211 and 432:497.
 import { computed, ref } from 'vue'
 import AppShell from '@/components/v7/AppShell.vue'
-import CostOfValues from '@/components/v7/CostOfValues.vue'
 import Toggle from '@/components/v7/Toggle.vue'
 import { usePortfolioData } from '@/composables/usePortfolioData'
 import { useWhatIf } from '@/composables/useWhatIf'
@@ -159,12 +158,14 @@ const range = computed(() => {
 })
 const x = (i: number) => PLOT.l + (N.value > 1 ? i / (N.value - 1) : 0) * (PLOT.r - PLOT.l)
 const y = (v: number) => PLOT.t + (1 - (v - range.value.lo) / (range.value.hi - range.value.lo)) * (PLOT.b - PLOT.t)
-/** The first day, the last close of each month, and the last day: a calm line at this size. */
-const monthEnds = computed(() => {
+/** "2024 Q2" for "2024-05-17". */
+const quarter = (date: string) => `${date.slice(0, 4)} Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`
+/** The first day, the last close of each quarter, and the last day: the calm line in Figma. */
+const quarterEnds = computed(() => {
   const d = view.value?.dates ?? []
-  return d.map((_, i) => i).filter((i) => i === 0 || i === d.length - 1 || d[i].slice(0, 7) !== d[i + 1].slice(0, 7))
+  return d.map((_, i) => i).filter((i) => i === 0 || i === d.length - 1 || quarter(d[i]) !== quarter(d[i + 1]))
 })
-const path = (s: number[]) => monthEnds.value.map((i, k) => `${k ? 'L' : 'M'}${x(i).toFixed(1)},${y(s[i]).toFixed(1)}`).join('')
+const path = (s: number[]) => quarterEnds.value.map((i, k) => `${k ? 'L' : 'M'}${x(i).toFixed(1)},${y(s[i]).toFixed(1)}`).join('')
 const tickLabel = (t: number) => `$${(t / 1000).toFixed(t % 1000 ? 1 : 0)}K`
 /** The first date, each anniversary of it, and the last date (dropping an anniversary that would crowd it). */
 const dateTicks = computed(() => {
@@ -308,8 +309,6 @@ const chartSummary = computed(() =>
             <div v-else class="sk" style="height: 236px" />
           </section>
 
-          <!-- Performance and risk over 1, 3 and 5 years -->
-          <CostOfValues v-if="bt" :backtest="bt" :has-exclusions="hasExclusions" :pending="whatIf.pending.value" />
         </template>
       </div>
 

@@ -82,7 +82,13 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   await expect(page.locator('.answer .sentence')).toContainText('leaving out Microsoft')
   await expect(page.locator('.answer .big')).not.toHaveText('0.00%')
 
-  // The cost of your values: return, volatility and worst drop side by side, one plain sentence
+  // Basket: review, then the trades behind the Plus gate, handed over as a list.
+  await page.locator('.nav-pill').getByRole('link', { name: 'Basket' }).click()
+  await expect(page.locator('.list').first()).toContainText('MSFT')
+  await page.getByRole('link', { name: 'Build My Basket' }).click()
+  await expect(page).toHaveURL(/\/basket\/review$/)
+
+  // The cost of your values, on Basket review: return, volatility and worst drop side by side, one plain sentence
   // in whichever direction the number went, and the disclosure. The test history is two years
   // long, so only the 1-year window is filled in.
   const cost = page.getByRole('region', { name: 'The cost of your values' })
@@ -95,11 +101,6 @@ test('runs the V7 demo script on Alpaca quotes and TickerInside ETF holdings', a
   await expect(cost.locator('.say')).toHaveText(/^Over the past year, dropping these companies would have (cost|added) about \d+\.\d points a year\.$/)
   await expect(cost).toContainText('Past results don’t predict future returns.')
 
-  // Basket: review, then the trades behind the Plus gate, handed over as a list.
-  await page.locator('.nav-pill').getByRole('link', { name: 'Basket' }).click()
-  await expect(page.locator('.list').first()).toContainText('MSFT')
-  await page.getByRole('link', { name: 'Build My Basket' }).click()
-  await expect(page).toHaveURL(/\/basket\/review$/)
   await page.getByRole('link', { name: /See the Trades/ }).click()
   await expect(page).toHaveURL(/\/upgrade\?next=/)
   await page.getByRole('button', { name: 'Try Plus' }).click()
